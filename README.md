@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" width="112" height="112" alt="The Mockingblood logo: a pixel bird shaped like a drop of blood, with three rows of data as its wing">
+
 # Mockingblood
 
 **A mock REST API from one JSON file, with a page to see and edit your data.**

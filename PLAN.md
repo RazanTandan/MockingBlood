@@ -194,8 +194,9 @@ mockingblood/
   tools/
     build-windows.ps1  the Windows build for the release
     pack-npm.mjs     makes the npm package from the built programs
+    make-logo.mjs    draws docs/logo.svg and the tab icon
     demo-video/      records docs/demo.mp4 and docs/demo.gif with the real program
-  docs/              the video
+  docs/              the logo and the video
   .github/workflows/
     ci.yml           all checks, for each push
     release.yml      builds and tests on Windows, Linux and macOS, and makes the files of a release

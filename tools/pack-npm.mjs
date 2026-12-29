@@ -23,6 +23,7 @@ try {
   // The npm website does not have the files that the README links to, so there the links go to GitHub.
   const github = 'RazanTandan/MockingBlood'
   fs.writeFileSync(path.join(work, 'README.md'), read('README.md')
+    .replace(/(<img src=")(?!https?:)/g, `$1https://raw.githubusercontent.com/${github}/main/`)
     .replace(/(!\[[^\]]*\]\()(?!https?:|#)/g, `$1https://raw.githubusercontent.com/${github}/main/`)
     .replace(/(?<!!\[[^\]]*)(\]\()(?!https?:|#)/g, `$1https://github.com/${github}/blob/main/`))
   for (const [system, archive] of Object.entries(PROGRAMS)) {
