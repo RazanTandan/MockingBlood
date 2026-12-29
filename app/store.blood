@@ -3,40 +3,281 @@ namespace mockingblood
 /// The largest db.json that is served.
 pub const LARGEST_FILE_BYTES: u64 = 20 * 1024 * 1024
 
+/// How often a save is tried, because a virus scanner or an editor may hold the file for a moment.
+const SAVE_TRIES: u64 = 5
+const SAVE_WAIT_MS: i64 = 40
+
+/// How long an editor may take to write the file before what is in it counts as a mistake.
+const EDITOR_WAIT_MS: i64 = 50
+
+/// Some disks give all writes within this time the same time stamp. A file that was this new when it was read
+/// may have changed since without showing it, so its content is compared as well.
+const RECENT_NS: i64 = 2_000_000_000
+
+/// Temporary files older than this were left by a save that was interrupted.
+const LEFTOVER_NS: i64 = 60_000_000_000
+
 /// The data. The API and the page both use it, so they always agree.
 pub shareable service Store {
     /// What the path of an address leads to.
     fn find(path: str) -> Found
     fn resources() -> Vec<Resource>
+    /// Changes what the path leads to and saves the file. `body` is the object that was sent.
+    fn change(action: Action, path: str, body: std.json.Value) -> Saved
 }
 
-/// The data as it was when Mockingblood started.
-pub layer Store.Loaded(data: std.json.Value): Store {
-    fn find(path: str) -> Found { find(data, path) }
-    fn resources() -> Vec<Resource> { resources(data) }
+/// The outcome of a change.
+@derive(Eq, Show)
+pub enum Saved {
+    /// The change is in the file. `answer` is the row or object as JSON.
+    Done { answer: str }
+    Missing
+    BadAddress
+    /// Nothing was changed. The message says why and what to do.
+    Refused { status: u16, message: str }
 }
 
-/// Reads the data from the file at `path`. Fails with a message for the person who started Mockingblood.
-pub fn load(path: str) -> std.json.Value needs { std.sys.Fs, std.sys.Random } fails { LoadError } {
-    let stat = std.sys.Fs.stat(path) catch {
-        std.sys.IoError { .. } => fail LoadError { message: "$path does not exist. Give the path of a JSON file, such as db.json." }
-    }
-    if stat.kind is .Dir {
-        fail LoadError { message: "$path is a folder. Give the path of a JSON file, such as db.json." }
-    }
-    if stat.len > LARGEST_FILE_BYTES {
-        fail LoadError { message: "$path is larger than 20 MB, which is the most Mockingblood can serve." }
-    }
-    let text = std.sys.Fs.read_text(path) catch {
-        std.sys.IoError { .. } => fail LoadError { message: "$path could not be read. Is another program using it?" }
-        std.Malformed { .. } => fail LoadError { message: "$path is not UTF-8 text. Save it as UTF-8 and try again." }
-    }
-    parse_data(text) catch {
-        Mistake { line, column, message } => fail LoadError { message: "$path has a mistake on line $line, column $column: $message" }
-    }
+/// Tells whether the file was changed by someone else.
+@derive(Eq, Show, Copy)
+pub struct Stamp {
+    modified: i64
+    len: u64
+    inode: u64
+}
+
+/// A file that was read, and what it looked like just before.
+pub struct Loaded {
+    pub data: Data
+    pub stamp: Stamp
+    /// Exactly what the file held.
+    pub source: str
+    /// The invisible mark some Windows tools put at the start, so that saving keeps it.
+    pub mark: str
 }
 
 @derive(Eq, Show)
 pub struct LoadError {
     pub message: str
+    /// Whether reading the same file again can go better, because another program had it locked.
+    pub locked: bool
+}
+
+priv struct State {
+    /// The last good content of the file.
+    file: Loaded
+    /// The file as it was when it was last read, good or not.
+    seen: Option<Stamp>
+    /// When that was.
+    seen_at: i64
+    /// What is wrong with the file now. Empty if it is fine.
+    problem: str
+}
+
+priv fn shared_state(first: Loaded) -> std.sync.Shared<std.sync.Mutex<State>> {
+    std.sync.Shared.new_mutex<State>(State { seen: .Some(first.stamp), seen_at: first.stamp.modified, problem: "", file: first.clone() })
+}
+
+/// The data in the file at `path`. An edit made by another program shows up in the next answer.
+/// Everything happens under one lock, so that no change can be lost.
+pub layer Store.InFile(file_path: str, first: Loaded): Store needs { std.sys.Fs, std.sys.Random, std.sys.Clock, std.sys.Stdio } {
+    let state: std.sync.Shared<std.sync.Mutex<State>> = shared_state(first)
+
+    fn find(path: str) -> Found {
+        std.sync.Shared.with_mutex(state, { mut s =>
+            refresh(file_path, mut s)
+            find(s.file.data, path)
+        })
+    }
+
+    fn resources() -> Vec<Resource> {
+        std.sync.Shared.with_mutex(state, { mut s =>
+            refresh(file_path, mut s)
+            resources(s.file.data)
+        })
+    }
+
+    fn change(action: Action, path: str, body: std.json.Value) -> Saved {
+        std.sync.Shared.with_mutex(state, { mut s => change_file(file_path, mut s, action, path, body) })
+    }
+}
+
+/// Reads the file again if it changed. If it has a mistake, the last good data stays.
+priv fn refresh(path: str, mut state: State) needs { std.sys.Fs, std.sys.Random, std.sys.Clock, std.sys.Stdio } {
+    let waited = false
+    while true {
+        if is_as_seen(path, mut state) { return }
+        let time = std.sys.Clock.wall().ns
+        let now = stamp_of(path)
+        let error = try {
+            state.file = load(path)?
+            state.seen = .Some(state.file.stamp)
+            state.seen_at = time
+            if !state.problem.is_empty() { std.sys.Stdio.eprintln("$path is fine again.") }
+            state.problem = ""
+            return
+        } catch { e => e }
+        // An editor may be halfway through writing it.
+        if !waited {
+            waited = true
+            std.sys.Clock.sleep(std.time.millis(EDITOR_WAIT_MS))
+            continue
+        }
+        state.seen = if error.locked { .None } else { now }
+        state.seen_at = time
+        if state.problem != error.message {
+            std.sys.Stdio.eprintln("${error.message}\nUntil that is fixed, Mockingblood serves the last good data and saves nothing.")
+        }
+        state.problem = error.message.clone()
+        return
+    }
+}
+
+/// Whether the file is still as it was when it was last read.
+priv fn is_as_seen(path: str, mut state: State) -> bool needs { std.sys.Fs, std.sys.Clock } {
+    let .Some(seen) = state.seen else { return stamp_of(path) is .None && !state.problem.is_empty() }
+    if state.seen_at - seen.modified < RECENT_NS && stamp_of(path) == state.seen {
+        let time = std.sys.Clock.wall().ns
+        // What a file with a mistake held is not kept, so it is read again.
+        if !state.problem.is_empty() || (std.sys.Fs.read_text(path) ?? "") != state.file.source { return false }
+        state.seen_at = time
+    }
+    stamp_of(path) == state.seen
+}
+
+priv fn change_file(path: str, mut state: State, action: Action, address: str, body: std.json.Value) -> Saved needs { std.sys.Fs, std.sys.Random, std.sys.Clock, std.sys.Stdio } {
+    for _ in 0..SAVE_TRIES {
+        refresh(path, mut state)
+        if !state.problem.is_empty() { return .Refused { status: 503, message: "Nothing was changed. ${state.problem}" } }
+        let changed = change(state.file.data, action, address, body) catch {
+            std.os.Errno { .. } => return .Refused { status: 500, message: "Nothing was changed. This computer could not make a random ID." }
+            bad => return .Refused { status: 500, message: "Nothing was changed. This is a bug in Mockingblood: ${bad.expected}" }
+        }
+        match changed {
+            .Missing => return .Missing
+            .BadAddress => return .BadAddress
+            .Done { text, answer } => {
+                // Reading the new text again makes sure that only a good file is ever saved.
+                let data = parse_data(text) catch {
+                    Mistake { message, .. } => return .Refused { status: 400, message: "Nothing was changed. The file would no longer be right: $message" }
+                }
+                let source = "${state.file.mark}$text"
+                let bytes = std.bytes.of_str(source)
+                if bytes.len() > LARGEST_FILE_BYTES {
+                    return .Refused { status: 413, message: "Nothing was changed. The file would be larger than 20 MB, which is the most Mockingblood can serve." }
+                }
+                match save(path, bytes, mut state) {
+                    // Someone else changed the file in the meantime. Make the change again in what they saved.
+                    .Changed => continue
+                    .Failed => return .Refused { status: 500, message: "Nothing was changed. $path could not be written. Is it read-only, or is another program using it?" }
+                    .Written => {
+                        state.seen_at = std.sys.Clock.wall().ns
+                        let now = stamp_of(path)
+                        // Another length means that someone changed it since, so it is read again.
+                        state.seen = if now is .Some(stamp) && stamp.len == bytes.len() { now } else { .None }
+                        state.file = Loaded { data: move data, stamp: now ?? state.file.stamp, source, mark: state.file.mark.clone() }
+                        return .Done { answer }
+                    }
+                }
+            }
+        }
+    }
+    .Refused { status: 503, message: "Nothing was changed. Another program keeps changing $path." }
+}
+
+@derive(Copy)
+priv enum SaveEnd { Written, Changed, Failed }
+
+/// Writes a temporary file next to `path` and then puts it in its place, so `path` always holds either
+/// the old text or the new one. Does nothing if someone else changed the file.
+priv fn save(path: str, bytes: Vec<u8>, mut state: State) -> SaveEnd needs { std.sys.Fs, std.sys.Clock } {
+    for i in 0..SAVE_TRIES {
+        if i > 0 { std.sys.Clock.sleep(std.time.millis(SAVE_WAIT_MS)) }
+        let end = try { save_once(path, bytes, mut state)? } catch { std.sys.IoError { .. } => SaveEnd.Failed }
+        if !(end is .Failed) { return end }
+    }
+    .Failed
+}
+
+priv fn save_once(path: str, bytes: Vec<u8>, mut state: State) -> SaveEnd needs { std.sys.Fs, std.sys.Clock } fails { std.sys.IoError } {
+    // Putting another file in its place would also work for a read-only file, so ask first.
+    std.sys.Fs.close(std.sys.Fs.open(path, .ReadWrite)?)?
+    let mode = std.sys.Fs.stat(path)?.mode & 511
+    let (temporary, fd) = std.sys.AtomicFile.into_parts(std.sys.AtomicFile.create(path, if mode == 0 { 420 } else { mode.to_u32() })?)
+    errdefer { let _ = try std.sys.Fs.remove_os(temporary) }
+    let written = try {
+        std.sys.Fs.write_all(fd, bytes)?
+        // Without this, a power cut could leave an empty file.
+        std.sys.Fs.sync(fd, .Ordered)?
+        true
+    } catch { std.sys.IoError { .. } => false }
+    std.sys.Fs.close(move fd)?
+    // Asked as late as possible, so that hardly any time is left for an edit that nobody notices.
+    let same = written && is_as_seen(path, mut state)
+    if !same {
+        std.sys.Fs.remove_os(temporary) ?? ()
+        return if written { .Changed } else { .Failed }
+    }
+    let target = std.path.OsPath.from_str(path)
+    std.sys.Fs.rename_os(temporary, target)?
+    std.sys.Fs.sync_dir_os(std.path.OsPath.from_str(folder_of(path))) ?? ()
+    .Written
+}
+
+/// The folder that the file at `path` is in.
+priv fn folder_of(path: str) -> str {
+    let parent = std.path.parent_in(std.path.host_flavor(), path) ?? ""
+    if parent.is_empty() { "." } else { parent }
+}
+
+priv fn stamp_of(path: str) -> Option<Stamp> needs { std.sys.Fs } {
+    let stat = std.sys.Fs.stat(path) catch { std.sys.IoError { .. } => return .None }
+    .Some(Stamp { modified: stat.modified.ns, len: stat.len, inode: stat.inode })
+}
+
+/// Reads the file at `path`. Fails with a message for the person who started Mockingblood.
+pub fn load(path: str) -> Loaded needs { std.sys.Fs, std.sys.Random } fails { LoadError } {
+    let stat = std.sys.Fs.stat(path) catch {
+        std.sys.IoError { .. } => fail load_error("$path does not exist. Give the path of a JSON file, such as db.json.")
+    }
+    if stat.kind is .Dir { fail load_error("$path is a folder. Give the path of a JSON file, such as db.json.") }
+    if stat.len > LARGEST_FILE_BYTES {
+        fail load_error("$path is larger than 20 MB, which is the most Mockingblood can serve.")
+    }
+    let text = std.sys.Fs.read_text(path) catch {
+        std.sys.IoError { .. } => fail LoadError { message: "$path could not be read. Is another program using it?", locked: true }
+        std.Malformed { .. } => fail load_error("$path is not UTF-8 text. Save it as UTF-8 and try again.")
+    }
+    let mark = if text.starts_with("\u{feff}") { "\u{feff}" } else { "" }
+    let data = parse_data(text[mark.len()..text.len()].clone()) catch {
+        Mistake { line, column, message } => fail load_error("$path has a mistake on line $line, column $column: $message")
+    }
+    Loaded { data: move data, stamp: Stamp { modified: stat.modified.ns, len: stat.len, inode: stat.inode }, source: text, mark }
+}
+
+priv fn load_error(message: str) -> LoadError { LoadError { message: message.clone(), locked: false } }
+
+/// Deletes the temporary files that interrupted saves of `path` left next to it.
+pub fn remove_leftovers(path: str) needs { std.sys.Fs, std.sys.Clock } {
+    let system = std.path.host_flavor()
+    let folder = folder_of(path)
+    let name = std.path.file_name_in(system, path) ?? path
+    let now = std.sys.Clock.wall().ns
+    for entry in std.sys.Fs.list(folder) ?? [] {
+        if !is_leftover(entry.name, name) { continue }
+        let leftover = std.path.join_in(system, folder, entry.name)
+        let stat = std.sys.Fs.stat(leftover) catch { std.sys.IoError { .. } => continue }
+        // A newer one may belong to another Mockingblood that is saving right now.
+        if stat.modified.ns < now - LEFTOVER_NS { std.sys.Fs.remove(leftover) ?? () }
+    }
+}
+
+/// Whether `name` is `.<file>.blood-tmp-<digits>-<digits>`, the name of a temporary file for `file`.
+pub fn is_leftover(name: str, file: str) -> bool {
+    let rest = std.text.strip_prefix(name, ".$file.blood-tmp-") catch { std.NotFound { .. } => return false }
+    let numbers = rest.split("-")
+    if numbers.len() != 2 { return false }
+    for number in numbers {
+        if number.is_empty() || std.text.find_byte_from(number, 0, { c => c < '0' || c > '9' }) is .Some(_) { return false }
+    }
+    true
 }

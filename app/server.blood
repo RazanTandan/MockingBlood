@@ -48,8 +48,11 @@ priv fn answer(req: http.Request) -> http.Response needs { Store } {
     match req.method() {
         .Options => http.Response.empty(204)
         .Get | .Head => answer_get(std.text.from_utf8_lossy(req.path()))
+        .Post => answer_change(req, .Add)
+        .Put => answer_change(req, .Replace)
+        .Patch => answer_change(req, .Merge)
+        .Delete => answer_change(req, .Remove)
         .Trace | .Connect | .Query => not_found()
-        _ => error_response(405, "Mockingblood cannot change data yet").with_header("Allow", "GET, HEAD, OPTIONS")
     }
 }
 
@@ -60,6 +63,32 @@ priv fn answer_get(path: str) -> http.Response needs { Store } {
         .Missing => not_found()
         .BadAddress => error_response(400, "Bad Request")
     }
+}
+
+priv fn answer_change(req: http.Request, action: Action) -> http.Response needs { Store } {
+    let nothing = std.json.object().finish()
+    let body = if action == .Remove { nothing } else {
+        sent_object(req.body_bytes()) catch { BadBody { message } => return error_response(400, message) }
+    }
+    match Store.change(action, std.text.from_utf8_lossy(req.path()), body) {
+        .Done { answer } => json_response(if action == .Add { 201 } else { 200 }, answer)
+        .Missing => not_found()
+        .BadAddress => error_response(400, "Bad Request")
+        .Refused { status, message } => error_response(status, message)
+    }
+}
+
+priv struct BadBody { message: str }
+
+/// The object in the body of a request. No body counts as `{}`, as in json-server.
+priv fn sent_object(bytes: [u8]) -> std.json.Value fails { BadBody } {
+    if bytes.len == 0 { return std.json.object().finish() }
+    let text = std.text.from_utf8_slice(bytes) catch { std.Malformed { .. } => fail BadBody { message: "Body must be UTF-8 text" } }
+    let value = parse_json(text) catch {
+        Mistake { line, column, message } => fail BadBody { message: "Body has a mistake on line $line, column $column: $message" }
+    }
+    if !value.is_object() { fail BadBody { message: "Body must be a JSON object" } }
+    value
 }
 
 /// The list of resources at `/`, until the data page takes its place.

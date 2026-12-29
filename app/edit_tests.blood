@@ -1,0 +1,157 @@
+namespace mockingblood
+
+/// The text of the file after one request.
+priv fn after(text: str, action: Action, path: str, body: str) -> str needs { std.sys.Random } fails { Mistake, std.json.Bad, std.os.Errno } {
+    match change(parse_data(text)?, action, path, parse_json(body)?)? {
+        .Done { text: new, .. } => new
+        .Missing => "missing"
+        .BadAddress => "bad address"
+    }
+}
+
+/// `text` without the random ID that a new row got.
+priv fn without_new_id(text: str) -> str {
+    let out = ""
+    let rest = text.clone()
+    while rest.contains("\"id\": \"") {
+        let at = std.text.find(rest, "\"id\": \"") ?? 0
+        let end = at + 7 + 11
+        // Made IDs have 11 letters. Those in the tests are shorter.
+        if end < rest.len() && rest[end..end + 1] == "\"" {
+            out.push("${rest[0..at]}\"id\": \"new")
+            rest = rest[end..rest.len()].clone()
+        } else {
+            out.push(rest[0..at + 7])
+            rest = rest[at + 7..rest.len()].clone()
+        }
+    }
+    out.push(rest)
+    out
+}
+
+const LINES: str = r#"{
+  "products": [
+    { "id": "1", "name": "Shoes",   "price": 5.50, "tags": ["a","b"] },
+    { "id": 2, "name": "Caf\u00e9", "big": 12345678901234567890, "exact": 1.0 }
+  ],
+
+  "profile": {
+    "name": "My shop",
+    "maker": { "name": "sam", "city": "Oslo" },
+    "open": true
+  },
+  "empty": [],
+  "version": 3
+}
+"#
+
+test "only what was sent is written again" {
+    provide { std.sys.Random.Live } {
+        assert after(LINES, .Merge, "/products/1", r#"{ "price": 9.90 }"#)? == LINES.replace("5.50", "9.90")
+        assert after(LINES, .Merge, "/products/1", r#"{ "tags": ["x"] }"#)? == LINES.replace(r#"["a","b"]"#, r#"["x"]"#)
+        assert after(LINES, .Merge, "/products/2", r#"{ "exact": 2 }"#)? == LINES.replace("1.0 }", "2 }")
+        assert after(LINES, .Merge, "/profile", r#"{ "maker": { "name": "kim", "city": "Oslo" } }"#)? == LINES.replace("sam", "kim")
+        assert after(LINES, .Merge, "/products/1", "{}")? == LINES
+    }
+}
+
+test "new members look like the ones beside them" {
+    provide { std.sys.Random.Live } {
+        assert after(LINES, .Merge, "/products/2", r#"{ "new": [1, { "a": null }] }"#)? == LINES.replace("1.0 }", r#"1.0, "new": [1, { "a": null }] }"#)
+        assert after(LINES, .Merge, "/profile", r#"{ "list": [1, {}], "x": 1E3 }"#)? == LINES.replace("\"open\": true", "\"open\": true,\n    \"list\": [\n      1,\n      {}\n    ],\n    \"x\": 1E3")
+    }
+}
+
+test "a replaced row keeps its ID and its layout" {
+    provide { std.sys.Random.Live } {
+        assert after(LINES, .Replace, "/products/2", r#"{ "id": "9", "name": "Bag" }"#)? == LINES.replace(r#""id": 2, "name": "Caf\u00e9", "big": 12345678901234567890, "exact": 1.0"#, r#""id": 2, "name": "Bag""#)
+        assert after(LINES, .Replace, "/products/2", r#"{ "exact": 1.0 }"#)?.contains(r#"{ "exact": 1.0, "id": 2 }"#)
+        assert after(LINES, .Replace, "/version", r#"{ "a": 1 }"#)? == LINES.replace("\"version\": 3", "\"version\": {\n    \"a\": 1\n  }")
+        assert after(LINES, .Replace, "/profile", "{}")?.contains("\"profile\": {},")
+    }
+}
+
+test "deleting a row leaves the others alone" {
+    provide { std.sys.Random.Live } {
+        let second = r#"{ "id": 2, "name": "Caf\u00e9", "big": 12345678901234567890, "exact": 1.0 }"#
+        let first = r#"{ "id": "1", "name": "Shoes",   "price": 5.50, "tags": ["a","b"] }"#
+        let without_first = after(LINES, .Remove, "/products/1", "{}")?
+        assert without_first == LINES.replace("$first,\n    ", "")
+        assert after(LINES, .Remove, "/products/2", "{}")? == LINES.replace(",\n    $second", "")
+        assert after(without_first, .Remove, "/products/2", "{}")? == without_first.replace("[\n    $second\n  ]", "[]")
+        assert after(r#"{"a":[{"id":"1"},{"id":"2"},{"id":"3"}]}"#, .Remove, "/a/2", "{}")? == r#"{"a":[{"id":"1"},{"id":"3"}]}"#
+    }
+}
+
+test "a new row looks like the last one" {
+    provide { std.sys.Random.Live } {
+        let added = after(LINES, .Add, "/products", r#"{ "name": "Sock" }"#)?
+        assert without_new_id(added) == LINES.replace("1.0 }\n", "1.0 },\n    { \"name\": \"Sock\", \"id\": \"new\" }\n")
+        // An empty list looks at the other lists.
+        let in_empty = after(LINES, .Add, "/empty", r#"{ "n": 1 }"#)?
+        assert without_new_id(in_empty) == LINES.replace("\"empty\": []", "\"empty\": [\n    { \"n\": 1, \"id\": \"new\" }\n  ]")
+        let only = after("{\n\t\"a\": []\n}", .Add, "/a", "{}")?
+        assert without_new_id(only) == "{\n\t\"a\": [\n\t\t{\n\t\t\t\"id\": \"new\"\n\t\t}\n\t]\n}"
+        assert without_new_id(after(r#"{ "a": [] }"#, .Add, "/a", r#"{ "n": [1, 2] }"#)?) == r#"{ "a": [{ "n": [1, 2], "id": "new" }] }"#
+        assert after(r#"{"a":[]}"#, .Add, "/a", r#"{ "n": [1, 2] }"#)?.starts_with(r#"{"a":[{"n":[1,2],"id":""#)
+        assert without_new_id(after(r#"{ "a": [1, 2] }"#, .Add, "/a", "{}")?) == r#"{ "a": [1, 2, { "id": "new" }] }"#
+    }
+}
+
+test "Windows line ends and tabs are kept" {
+    provide { std.sys.Random.Live } {
+        let text = "{\r\n\t\"a\": [\r\n\t\t{\r\n\t\t\t\"id\": 1\r\n\t\t}\r\n\t]\r\n}\r\n"
+        let added = without_new_id(after(text, .Add, "/a", r#"{ "b": { "c": 1 } }"#)?)
+        assert added == "{\r\n\t\"a\": [\r\n\t\t{\r\n\t\t\t\"id\": 1\r\n\t\t},\r\n\t\t{\r\n\t\t\t\"b\": {\r\n\t\t\t\t\"c\": 1\r\n\t\t\t},\r\n\t\t\t\"id\": \"new\"\r\n\t\t}\r\n\t]\r\n}\r\n"
+        assert !added.replace("\r\n", "").contains("\n")
+    }
+}
+
+test "rows without an ID get one in the text" {
+    provide { std.sys.Random.Live } {
+        let text = "{ \"a\": [{ \"n\": 1.0 }, 5, {\"n\":2}, {}, { \"id\": 3 }],\n  \"b\": [\n    {\n      \"n\": 1\n    }\n  ] }"
+        let data = parse_data(text)?
+        assert without_new_id(data.text.replace("\"id\":\"", "\"id\": \"")) == "{ \"a\": [{ \"n\": 1.0, \"id\": \"new\" }, 5, {\"n\":2,\"id\": \"new\"}, { \"id\": \"new\" }, { \"id\": 3 }],\n  \"b\": [\n    {\n      \"n\": 1,\n      \"id\": \"new\"\n    }\n  ] }"
+        assert parse_data(LINES)?.text == LINES
+    }
+}
+
+test "a member that is there twice counts once" {
+    provide { std.sys.Random.Live } {
+        assert after(r#"{ "a": [{ "id": "1", "n": 1, "n": 2 }] }"#, .Merge, "/a/1", r#"{ "n": 3 }"#)? == r#"{ "a": [{ "id": "1", "n": 3 }] }"#
+        assert after(r#"{ "a": { "n": 1 }, "a": { "n": 2 } }"#, .Merge, "/a", r#"{ "n": 3 }"#)? == r#"{ "a": { "n": 1 }, "a": { "n": 3 } }"#
+        assert after(r#"{ "a": { "n": 1 } }"#, .Replace, "/a", r#"{ "n": 3, "m": 1, "n": 4 }"#)? == r#"{ "a": { "n": 4, "m": 1 } }"#
+    }
+}
+
+/// Every change, in every layout, must give a file that is still JSON and in which nothing else changed.
+test "no layout breaks the file" {
+    provide { std.sys.Random.Live } {
+        let texts = [
+            "{\"a\":[{\"id\":\"1\",\"n\":{\"m\":[]}},{\"id\":\"2\"}],\"b\":{\"n\":1},\"c\":[]}"
+            "\n\n { \"a\" : [ { \"id\" : \"1\" , \"n\" : { \"m\" : [ ] } } , { \"id\" : \"2\" } ] , \"b\" : { \"n\" : 1 } , \"c\" : [ ] } \n"
+            "{\n\"a\":\n[\n{\n\"id\":\n\"1\"\n,\n\"n\":{\"m\":[]}}\n,\n{\"id\":\"2\"}\n]\n,\n\"b\":\n{\n\"n\":1}\n,\"c\":[\n]\n}"
+            "{ \"a\": [{\n  \"id\": \"1\", \"n\": {\"m\":[]}\n}, {\n  \"id\": \"2\"\n}],\r\n\"b\": {\"n\": 1}, \"c\": [\n\n] }"
+            "{\t\"a\":\t[{\"id\":\"1\",\t\"n\":{\"m\":[]}},\t{\"id\":\"2\"}],\t\"b\":{\"n\":1},\t\"c\":[]\t}"
+        ]
+        for text in texts {
+            for path in ["/a", "/a/1", "/a/2", "/b", "/c"] {
+                for action in [Action.Add, .Replace, .Merge, .Remove] {
+                    let new = after(text, action, path, r#"{ "n": { "m": [1, { "k": "}],{\"" }] }, "é\n": "\\\"" }"#)?
+                    if new == "missing" { continue }
+                    let before = std.json.Value.parse(text)?
+                    let now = std.json.Value.parse(new)?
+                    let changed = path[1..2]
+                    for name in ["a", "b", "c"] {
+                        if name != changed { assert now.get(name)?.encode() == before.get(name)?.encode() }
+                    }
+                    if path.starts_with("/a/") {
+                        let other: u64 = if path == "/a/1" { 1 } else { 0 }
+                        let place = if action == .Remove { 0 } else { other }
+                        assert now.get("a")?.at(place)?.encode() == before.get("a")?.at(other)?.encode()
+                    }
+                }
+            }
+        }
+    }
+}

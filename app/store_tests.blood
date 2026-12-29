@@ -1,14 +1,22 @@
 namespace mockingblood
 
+/// Files, IDs, time and output for tests that touch nothing outside the test.
+bundle InMemory = { std.sys.MemFs, std.sys.Random.Live, std.sys.Clock.Fixed, std.sys.Stdio.Null }
+
+/// What a store starts with that has not read its file yet.
+pub fn not_loaded() -> Loaded {
+    Loaded { data: Data { text: "", value: .Null }, stamp: Stamp { modified: 0, len: 0, inode: 0 }, source: "", mark: "" }
+}
+
 priv fn load_message(path: str) -> str needs { std.sys.Fs, std.sys.Random } {
-    let _ = load(path) catch { LoadError { message } => return message.clone() }
+    let _ = load(path) catch { LoadError { message, .. } => return message.clone() }
     ""
 }
 
 test "a file is loaded" {
     provide { std.sys.MemFs, std.sys.Random.Live } {
         std.sys.write_text("db.json", "{ \"a\": [] }")?
-        assert resources(load("db.json")?) == [Resource { name: "a", rows: .Some(0) }]
+        assert resources(load("db.json")?.data) == [Resource { name: "a", rows: .Some(0) }]
     }
 }
 
@@ -23,5 +31,184 @@ test "a file that cannot be served says why" {
         assert load_message("folder").contains("is a folder")
         std.sys.Fs.write("db.json", Vec.filled<u8>(LARGEST_FILE_BYTES + 1, 32))?
         assert load_message("db.json").contains("larger than 20 MB")
+    }
+}
+
+const SHOES: str = "{\n  \"a\": [\n    { \"id\": \"1\", \"n\": 1 }\n  ]\n}\n"
+
+priv fn set_n(n: str) -> Saved needs { Store } { Store.change(.Merge, "/a/1", parse_json("{ \"n\": $n }") ?? .Null) }
+
+/// Whether the file is as it was, with nothing left beside it, and the data still has the old value.
+priv fn nothing_changed() -> bool needs { std.sys.Fs, Store } fails { std.sys.IoError, std.Malformed } {
+    std.sys.Fs.read_text("db.json")? == SHOES && std.sys.Fs.list(".")?.len() == 1 && Store.find("/a/1") == Found.Json { text: "{\n  \"id\": \"1\",\n  \"n\": 1\n}" }
+}
+
+/// A disk that gives every write the same time.
+layer SameTime: std.sys.Fs needs { std.sys.Fs } {
+    fn stat(path: str) -> std.sys.Stat fails { std.sys.IoError } {
+        let stat = std.sys.Fs.stat(path)?
+        std.sys.Stat { modified: std.time.Timestamp { ns: 1 }, inode: 1, ..stat }
+    }
+    ..
+}
+
+test "an edit is seen even if the time and the length stay the same" {
+    provide { InMemory } {
+        std.sys.write_text("db.json", SHOES)?
+        provide { SameTime, Store.InFile("db.json", not_loaded()) } {
+            assert set_n("2") is .Done { .. }
+            std.sys.write_text("db.json", SHOES.replace("\"n\"", "\"m\""))?
+            assert Store.find("/a/1") == Found.Json { text: "{\n  \"id\": \"1\",\n  \"m\": 1\n}" }
+            std.sys.write_text("db.json", SHOES.replace("\"n\"", "\"k\""))?
+            assert set_n("2") is .Done { .. }
+            assert std.sys.Fs.read_text("db.json")? == SHOES.replace("\"n\": 1", "\"k\": 1, \"n\": 2")
+        }
+    }
+}
+
+/// The disk is full after half of the file.
+layer HalfWritten: std.sys.Fs needs { std.sys.Fs } {
+    fn write_all(fd: std.os.Fd, bytes: [u8]) fails { std.sys.IoError } {
+        std.sys.Fs.write_all(fd, bytes[0..bytes.len / 2])?
+        fail std.sys.IoError { kind: .Other { code: 28 }, path: "db.json" }
+    }
+    ..
+}
+
+/// Another program does not let go of the file.
+layer Locked: std.sys.Fs needs { std.sys.Fs } {
+    fn rename_os(_from: std.path.OsPath, _to: std.path.OsPath) fails { std.sys.IoError } {
+        fail std.sys.IoError { kind: .Denied, path: "db.json" }
+    }
+    ..
+}
+
+/// The file is read-only.
+layer ReadOnly: std.sys.Fs needs { std.sys.Fs } {
+    fn open(path: str, how: std.sys.OpenHow) -> std.os.Fd fails { std.sys.IoError } {
+        if how is .Read { return std.sys.Fs.open(path, how)? }
+        fail std.sys.IoError { kind: .Denied, path: path.clone() }
+    }
+    ..
+}
+
+test "a change is saved" {
+    provide { InMemory, Store.InFile("db.json", not_loaded()) } {
+        std.sys.write_text("db.json", "\u{feff}$SHOES")?
+        assert set_n("2.50") is .Done { .. }
+        // The invisible mark stays.
+        assert std.sys.Fs.read_text("db.json")? == "\u{feff}${SHOES.replace("\"n\": 1", "\"n\": 2.50")}"
+        assert Store.find("/a/1") == Found.Json { text: "{\n  \"id\": \"1\",\n  \"n\": 2.50\n}" }
+        assert std.sys.Fs.list(".")?.len() == 1
+    }
+}
+
+test "a save that fails halfway leaves the old file" {
+    provide { InMemory } {
+        std.sys.write_text("db.json", SHOES)?
+        provide { HalfWritten, Store.InFile("db.json", not_loaded()) } {
+            assert set_n("2") is .Refused { status: 500, .. }
+            assert nothing_changed()?
+        }
+        provide { Locked, Store.InFile("db.json", not_loaded()) } {
+            assert set_n("2") is .Refused { status: 500, .. }
+            assert nothing_changed()?
+        }
+        provide { ReadOnly, Store.InFile("db.json", not_loaded()) } {
+            assert set_n("2") is .Refused { status: 500, .. }
+            assert nothing_changed()?
+        }
+    }
+}
+
+test "an edit made in an editor shows up and is kept" {
+    provide { InMemory, Store.InFile("db.json", not_loaded()) } {
+        std.sys.write_text("db.json", SHOES)?
+        assert set_n("2") is .Done { .. }
+        std.sys.write_text("db.json", r#"{ "a": [{ "id": "1", "n": 7, "note": "mine" }], "b": [] }"#)?
+        assert resources_named() == "a b"
+        assert set_n("8") is .Done { .. }
+        assert std.sys.Fs.read_text("db.json")? == r#"{ "a": [{ "id": "1", "n": 8, "note": "mine" }], "b": [] }"#
+    }
+}
+
+priv fn resources_named() -> str needs { Store } { std.text.join([r.name.clone() for r in Store.resources()], " ") }
+
+test "a file with a mistake is never overwritten" {
+    provide { InMemory, Store.InFile("db.json", not_loaded()) } {
+        std.sys.write_text("db.json", SHOES)?
+        assert set_n("2") is .Done { .. }
+        let broken = "{\n  \"a\": [,]\n}"
+        std.sys.write_text("db.json", broken)?
+        // The last good data is still served.
+        assert Store.find("/a/1") is .Json { .. }
+        let .Refused { status, message } = set_n("3") else { assert false; return }
+        assert status == 503
+        assert message.contains("Nothing was changed") && message.contains("line 2, column 9")
+        assert std.sys.Fs.read_text("db.json")? == broken
+        std.sys.write_text("db.json", SHOES)?
+        assert set_n("4") is .Done { .. }
+    }
+}
+
+test "a file that is gone is not made again" {
+    provide { InMemory, Store.InFile("db.json", not_loaded()) } {
+        std.sys.write_text("db.json", SHOES)?
+        assert Store.find("/a/1") is .Json { .. }
+        std.sys.Fs.remove("db.json")?
+        assert Store.find("/a/1") is .Json { .. }
+        assert set_n("2") is .Refused { status: 503, .. }
+        assert !std.sys.Fs.exists("db.json")?
+        std.sys.write_text("db.json", SHOES)?
+        assert set_n("2") is .Done { .. }
+    }
+}
+
+test "a change that would make a file that cannot be read again is refused" {
+    provide { InMemory, Store.InFile("db.json", not_loaded()) } {
+        std.sys.write_text("db.json", SHOES)?
+        // 126 lists are fine in a request, but too deep inside a row.
+        assert set_n("${std.text.repeat("[", 126)}${std.text.repeat("]", 126)}") is .Refused { status: 400, .. }
+        assert nothing_changed()?
+    }
+}
+
+test "a file does not grow past the limit" {
+    provide { InMemory, Store.InFile("db.json", not_loaded()) } {
+        let empty = "{ \"a\": [{ \"id\": \"1\", \"n\": 1 }], \"text\": \"\" }"
+        let full = empty.replace("\"\" }", "\"${std.text.repeat("x", LARGEST_FILE_BYTES - empty.len())}\" }")
+        std.sys.write_text("db.json", full)?
+        assert set_n("2") is .Done { .. }
+        assert set_n("22") is .Refused { status: 413, .. }
+        assert std.sys.Fs.stat("db.json")?.len == LARGEST_FILE_BYTES
+    }
+}
+
+test "only our own old temporary files are leftovers" {
+    assert is_leftover(".db.json.blood-tmp-123-4", "db.json")
+    for name in ["db.json", ".db.json.blood-tmp-123", ".db.json.blood-tmp-1-", ".db.json.blood-tmp-1-2-3", ".db.json.blood-tmp-1-x", ".other.json.blood-tmp-1-2", "db.json.blood-tmp-1-2", ".db.json.blood-tmp-1-2.bak"] {
+        assert !is_leftover(name, "db.json")
+    }
+}
+
+const EDITED: str = r#"{ "a": [{ "id": "1", "n": 1, "note": "from the editor" }] }"#
+
+/// Someone saves the file in an editor just when Mockingblood starts to save.
+layer EditedMeanwhile: std.sys.Fs needs { std.sys.Fs } {
+    fn open_mode_os(path: std.path.OsPath, how: std.sys.OpenHow, mode: u32) -> std.os.Fd fails { std.sys.IoError } {
+        if (std.sys.Fs.read_text("db.json") ?? "") == SHOES { std.sys.Fs.write("db.json", std.bytes.of_str(EDITED))? }
+        std.sys.Fs.open_mode_os(path, how, mode)?
+    }
+    ..
+}
+
+test "an edit made during a save is kept" {
+    provide { InMemory } {
+        std.sys.write_text("db.json", SHOES)?
+        provide { EditedMeanwhile, Store.InFile("db.json", not_loaded()) } {
+            assert set_n("2") is .Done { .. }
+            assert std.sys.Fs.read_text("db.json")? == EDITED.replace("\"n\": 1", "\"n\": 2")
+            assert std.sys.Fs.list(".")?.len() == 1
+        }
     }
 }

@@ -1,0 +1,296 @@
+namespace mockingblood
+
+// Changing the text of db.json. Only what a request changes is written again. Every other byte stays
+// as it was, so spacing, the order of fields and the exact numbers survive.
+
+/// One member of an object or one value of a list, as places in the text of that object or list.
+@derive(Copy)
+priv struct Part {
+    /// Just after the bracket or comma before it.
+    gap: u64
+    /// Where its key starts, or its value if it is in a list.
+    start: u64
+    value: u64
+    end: u64
+}
+
+/// How the file is laid out, for text that has nothing older to copy from.
+priv struct Style {
+    newline: str
+    /// One step of indentation.
+    unit: str
+    /// Between a key and its value: `:` or `: `.
+    colon: str
+    /// Whether the file is spread over several lines.
+    lines: bool
+}
+
+/// The parts of the list or object in `text`.
+priv fn parts(text: str) -> Vec<Part> fails { std.json.Bad } {
+    let source = std.bytes.of_str(text)
+    let found: Vec<Part> = []
+    let open = std.json.skip_ws(source, 0)
+    let gap = open + 1
+    let cursor = std.json.Cursor.new(source)
+    while true {
+        let length: u64 = 0
+        if source[open] == '{' {
+            let .Some(field) = cursor.next_field()? else { break }
+            length = field.value.raw()?.len
+        } else {
+            let .Some(item) = cursor.next_elem()? else { break }
+            length = item.raw()?.len
+        }
+        let end = cursor.offset()
+        found.push(Part { gap, start: std.json.skip_ws(source, gap), value: end - length, end })
+        gap = std.json.skip_ws(source, end) + 1
+    }
+    found
+}
+
+priv fn style_of(text: str) -> Style fails { std.json.Bad } {
+    let newline = if text.contains("\r\n") { "\r\n" } else { "\n" }
+    let members = parts(text)?
+    if members.is_empty() { return Style { newline, unit: "  ", colon: ": ", lines: true } }
+    let first = members[0]
+    let colon = colon_of(text, first)
+    match indent_in(text[first.gap..first.start].clone()) {
+        .Some(unit) => Style { newline, unit: unit.clone(), colon, lines: true }
+        .None => Style { newline, unit: "", colon, lines: false }
+    }
+}
+
+priv fn colon_of(text: str, part: Part) -> str {
+    if text[part.start..part.value].ends_with(":") { ":" } else { ": " }
+}
+
+/// The indentation at the end of `gap`, if it holds a line break.
+priv fn indent_in(gap: str) -> Option<str> {
+    let lines = gap.split("\n")
+    if lines.len() < 2 { return .None }
+    .Some(lines[lines.len() - 1].clone())
+}
+
+/// `value` as text. With an indentation it is spread over lines, without one it stays on one line.
+priv fn layout(value: std.json.Value, style: Style, indent: Option<str>) -> str {
+    let space = if style.colon == ":" { "" } else { " " }
+    let inner: Option<str> = if indent is .Some(outer) { .Some("$outer${style.unit}") } else { .None }
+    let between = if inner is .Some(deeper) { "${style.newline}$deeper" } else { space.clone() }
+    let last = if indent is .Some(outer) { "${style.newline}$outer" } else { "" }
+    match value {
+        .Object { keys, values } => {
+            if keys.len() == 0 { return "{}" }
+            let text = "{"
+            for i in 0..keys.len() {
+                if i > 0 { text.push(",") }
+                text.push(between)
+                text.push(std.json.encode(keys[i]))
+                text.push(style.colon)
+                text.push(layout(values[i], style, inner))
+            }
+            text.push(if indent is .Some(_) { last } else { space })
+            text.push("}")
+            text
+        }
+        .List { items } => {
+            if items.len() == 0 { return "[]" }
+            let text = "["
+            for i in 0..items.len() {
+                if i > 0 { text.push(",") }
+                if i > 0 || inner is .Some(_) { text.push(between) }
+                text.push(layout(items[i], style, inner))
+            }
+            text.push(last)
+            text.push("]")
+            text
+        }
+        _ => value.encode()
+    }
+}
+
+/// `value` as text, laid out like `old`, the text it takes the place of. What is equal stays as it was.
+priv fn layout_like(old: str, value: std.json.Value, style: Style, indent: Option<str>) -> str fails { std.json.Bad } {
+    let before = std.json.Value.parse(old)?
+    if before.encode() == value.encode() { return old.clone() }
+    match (before, value) {
+        (.Object { keys: old_keys, .. }, .Object { keys, values }) if old_keys.len() > 0 && keys.len() > 0 => {
+            object_like(old, old_keys, keys, values, style)?
+        }
+        (.List { items }, _) if items.len() > 0 && !old.contains("\n") => layout(value, style, .None)
+        _ => layout(value, style, indent)
+    }
+}
+
+/// The members `keys` and `values`, in the layout of the object `old`, which has the members `old_keys`.
+priv fn object_like(old: str, old_keys: buf<str>, keys: buf<str>, values: buf<std.json.Value>, style: Style) -> str fails { std.json.Bad } {
+    let members = parts(old)?
+    let places: Map<str, u64> = std.Map.new()
+    for i in 0..old_keys.len() { places.insert(old_keys[i].clone(), i) }
+    let colon = colon_of(old, members[0])
+    let gap = separator(old, members, colon)
+    let text = "{"
+    for i in 0..keys.len() {
+        if i > 0 { text.push(",") }
+        let place = places.lookup(keys[i])
+        if i == 0 {
+            text.push(old[members[0].gap..members[0].start])
+        } else if place is .Some(at) && at > 0 {
+            text.push(old[members[at].gap..members[at].start])
+        } else {
+            text.push(gap)
+        }
+        if place is .Some(at) {
+            let member = members[at]
+            text.push(old[member.start..member.value])
+            text.push(layout_like(old[member.value..member.end].clone(), values[i], style, indent_in(gap))?)
+        } else {
+            text.push(std.json.encode(keys[i]))
+            text.push(colon)
+            text.push(layout(values[i], style, indent_in(gap)))
+        }
+    }
+    text.push(old[members[members.len() - 1].end..old.len()])
+    text
+}
+
+/// The space that goes between a comma and what is added after the last of `items`.
+priv fn separator(text: str, items: Vec<Part>, colon: str) -> str {
+    let last = items[items.len() - 1]
+    let gap = text[last.gap..last.start].clone()
+    if items.len() > 1 || gap.contains("\n") { return gap }
+    if colon == ":" { "" } else { " " }
+}
+
+/// Puts `new` where `old` is in `text`.
+priv fn with_part(text: str, old: Part, new: str) -> str {
+    "${text[0..old.value]}$new${text[old.end..text.len()]}"
+}
+
+/// The resource or row at `place` as it is in the file, so a number ID is still a number.
+pub fn old_value(data: Data, place: Place) -> std.json.Value fails { std.json.Bad } {
+    let at = parts(data.text)?[place.resource]
+    let resource = data.text[at.value..at.end].clone()
+    let .Some(row) = place.row else { return std.json.Value.parse(resource)? }
+    let part = parts(resource)?[row]
+    std.json.Value.parse(resource[part.value..part.end].clone())?
+}
+
+/// `text` with `value` in the place of the resource at `resource`.
+pub fn replace_resource(text: str, resource: u64, value: std.json.Value) -> str fails { std.json.Bad } {
+    let place = parts(text)?[resource]
+    let new = layout_like(text[place.value..place.end].clone(), value, style_of(text)?, indent_in(text[place.gap..place.start].clone()))?
+    with_part(text, place, new)
+}
+
+/// `text` with `value` in the place of a row.
+pub fn replace_row(text: str, resource: u64, row: u64, value: std.json.Value) -> str fails { std.json.Bad } {
+    let place = parts(text)?[resource]
+    let list = text[place.value..place.end].clone()
+    let old = parts(list)?[row]
+    let new = layout_like(list[old.value..old.end].clone(), value, style_of(text)?, indent_in(list[old.gap..old.start].clone()))?
+    with_part(text, place, with_part(list, old, new))
+}
+
+/// `text` without a row.
+pub fn remove_row(text: str, resource: u64, row: u64) -> str fails { std.json.Bad } {
+    let place = parts(text)?[resource]
+    let list = text[place.value..place.end].clone()
+    let rows = parts(list)?
+    let left = if rows.len() == 1 {
+        "[]"
+    } else if row + 1 < rows.len() {
+        "${list[0..rows[row].start]}${list[rows[row + 1].start..list.len()]}"
+    } else {
+        "${list[0..rows[row - 1].end]}${list[rows[row].end..list.len()]}"
+    }
+    with_part(text, place, left)
+}
+
+/// `text` with `value` as the new last row of a list. It is laid out like the row before it.
+pub fn add_row(text: str, resource: u64, value: std.json.Value) -> str fails { std.json.Bad } {
+    let style = style_of(text)?
+    let resources = parts(text)?
+    let place = resources[resource]
+    let list = text[place.value..place.end].clone()
+    let rows = parts(list)?
+    if !rows.is_empty() {
+        let last = rows[rows.len() - 1]
+        let gap = separator(list, rows, style.colon)
+        let new = row_like(list, rows, value, style, indent_in(gap))?
+        return with_part(text, place, "${list[0..last.end]},$gap$new${list[last.end..list.len()]}")
+    }
+    // Another list shows how this file lays out its rows.
+    for other in resources {
+        if text[other.value..other.value + 1] != "[" { continue }
+        let model = text[other.value..other.end].clone()
+        let model_rows = parts(model)?
+        if model_rows.is_empty() { continue }
+        let gap = model[model_rows[0].gap..model_rows[0].start].clone()
+        let new = row_like(model, model_rows, value, style, indent_in(gap))?
+        let end = model[model_rows[model_rows.len() - 1].end..model.len()]
+        return with_part(text, place, "[$gap$new$end")
+    }
+    let only: Vec<std.json.Value> = [value.clone()]
+    let rows_value = std.json.Value.List { items: move only.items }
+    let indent: Option<str> = if style.lines { indent_in(text[place.gap..place.start].clone()) } else { .None }
+    with_part(text, place, layout(rows_value, style, indent))
+}
+
+/// `value` laid out like the last of `rows`, if that is an object.
+priv fn row_like(list: str, rows: Vec<Part>, value: std.json.Value, style: Style, indent: Option<str>) -> str fails { std.json.Bad } {
+    let last = rows[rows.len() - 1]
+    let model = list[last.value..last.end].clone()
+    if model.starts_with("{") { layout_like(model, value, style, indent)? } else { layout(value, style, indent) }
+}
+
+/// `text` in which every row of a list has an ID. `value` is the same data.
+pub fn with_ids(text: str, value: std.json.Value) -> str needs { std.sys.Random } fails { std.json.Bad, std.os.Errno } {
+    let .Object { values, .. } = value else { return text.clone() }
+    let resources = parts(text)?
+    let style = style_of(text)?
+    let out = ""
+    let copied: u64 = 0
+    for r in 0..values.len() {
+        let .List { items } = values[r] else { continue }
+        let place = resources[r]
+        let rows: Vec<Part> = []
+        for i in 0..items.len() {
+            if !items[i].is_object() || items[i].get_view("id") is .Some(_) { continue }
+            if rows.is_empty() { rows = parts(text[place.value..place.end].clone())? }
+            let from = place.value + rows[i].value
+            let end = place.value + rows[i].end
+            let id = std.json.Value.Str { value: new_id()? }
+            out.push(text[copied..from])
+            out.push(layout_like(text[from..end].clone(), merged([items[i].clone(), id_member(id)]), style, .None)?)
+            copied = end
+        }
+    }
+    out.push(text[copied..text.len()])
+    out
+}
+
+/// The members of all `objects`. For a member that is there twice, the first place and the last value count.
+pub fn merged(objects: Vec<std.json.Value>) -> std.json.Value {
+    let names: Vec<str> = []
+    let found: Vec<std.json.Value> = []
+    let places: Map<str, u64> = std.Map.new()
+    for object in objects {
+        let .Object { keys, values } = object else { continue }
+        for i in 0..keys.len() {
+            if places.lookup(keys[i]) is .Some(at) {
+                found.set(at, values[i].clone()) ?? ()
+            } else {
+                places.insert(keys[i].clone(), names.len())
+                names.push(keys[i].clone())
+                found.push(values[i].clone())
+            }
+        }
+    }
+    std.json.Value.Object { keys: move names.items, values: move found.items }
+}
+
+pub fn id_member(id: std.json.Value) -> std.json.Value {
+    let built = std.json.object()
+    built.push("id", id)
+    built.finish()
+}

@@ -97,6 +97,7 @@ Everything else follows the recording, and the comparison tests hold us to it.
 | 7 | Odd addresses: `/__proto__`, `/constructor`, `?maker[name]=sam` | 200 or 500 | 404, or 400 for the filter |
 | 8 | `ETag` headers and 304 answers | Sent | Left out of version 1 |
 | 9 | A list of plain values, such as `[1, "two"]` | Stops at start | Served as it is (found in Phase 1) |
+| 10 | A change sent a few milliseconds after another | Sometimes lost, although it answered 200 or 201 | Always kept |
 
 ## 5. Can Blood do it?
 
@@ -127,9 +128,12 @@ your app  -- HTTP -->  API routes  --\
 browser   -- HTTP -->  data page   --/
 ```
 
-- **Store:** keeps the file's text and the parsed data. To write, it takes the lock, replaces the row's text, checks that the result is still
-  valid JSON, saves it, and only then answers. If saving fails, memory goes back to what is on disk.
-- **Edits made outside:** the store compares the file's size and time before each request and again before each save, as Scarlit does. No background watcher.
+- **Store:** keeps the file's text and the parsed data. To write, it takes the lock, replaces only the values that changed, checks that the
+  result is still valid JSON, saves it, and only then answers. If saving fails, the data stays as it was.
+- **Saving:** a temporary file next to `db.json` is written, flushed to the disk and then put in its place. Flushing costs about 8 ms for
+  each change, but without it a power cut could leave an empty file.
+- **Edits made outside:** the store compares the file's size and time before each request and again right before each save, as Scarlit does.
+  Two edits within a few milliseconds can get the same time, so for a file less than 2 seconds old it compares the content too. No background watcher.
 - **Requests:** they run on the worker pool, so a delayed one does not hold up the rest.
 - **Our own addresses:** the page is at `/`, and everything else of ours is under `/__mockingblood/`. A resource with that name gets a clear error at start.
 - **The page:** HTML, CSS and JavaScript built into the program, with no outside libraries. Data is shown with `textContent` only.
@@ -161,26 +165,35 @@ mockingblood/
     guard.blood      which hosts and websites are allowed
     data.blood       reading the JSON, IDs, and finding what an address names
     store.blood      the data, the lock, loading and saving
-    edit.blood       replacing one row in the file's text
+    edit.blood       changing only what is needed in the file's text
     query.blood      filters, sorting and pages
     page.blood       the data page
     *_tests.blood    tests next to each file
   compare/
     recorded/        json-server's answers
     replay.mjs       sends the same requests to Mockingblood and lists differences
+    saving.mjs       tries to damage a db.json: many writes, kills, locks, edits by others
   examples/db.json
 ```
 
-`replay.mjs` needs Node, but only for development. Mockingblood itself does not.
+The scripts in `compare/` need Node, but only for development. Mockingblood itself does not.
 
 ## 7. Phases
 
 **Phase 1 is done** (2026-12-29). `node compare/replay.mjs` compares 59 recorded `GET`, `HEAD` and `OPTIONS` requests:
-55 the same, 4 different on purpose, 0 by mistake. Until later phases, `/` is a plain list of the resources, changes get 405,
-and filters are ignored.
+55 the same, 4 different on purpose, 0 by mistake. Until later phases, `/` is a plain list of the resources, and filters are ignored.
 
 Limit found: an ID that starts or ends with a slash, or has two in a row, cannot be reached by its address, because Blood's router
 refuses it with 400. One slash in the middle works, sent as `%2F`.
+
+**Phase 2 is done** (2026-12-29). `replay.mjs` now compares 151 requests, changes included: 136 the same, 15 different on purpose, 0 by
+mistake. It also compares the file at the end of each of its 15 groups. `node compare/saving.mjs` checks the promises about saving.
+
+Limits found:
+
+- Run one Mockingblood for each file. Two on the same file never damage it, but with 200 writes at once, up to 2 confirmed ones were lost.
+- A file that lies elsewhere and is reached through a link should stay a link. Windows did not allow making one here, so this is untested.
+- With 100,000 rows (8 MB), one change takes about 0.3 seconds. Small files take about 10 ms.
 
 As in IDEA.md, with these additions:
 

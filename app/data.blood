@@ -1,6 +1,6 @@
 namespace mockingblood
 
-// Turning the text of db.json into data, and finding the part of it that an address names.
+// Turning the text of db.json into data, finding the part of it that an address names, and changing it.
 // Nothing here touches the file or the network.
 
 /// Our own addresses all start with this, so a resource cannot have this name.
@@ -37,29 +37,44 @@ pub struct Resource {
     pub rows: Option<u64>
 }
 
-/// Reads the text of db.json. Every row gets a text ID: numbers become text, and a missing ID is made.
-pub fn parse_data(text: str) -> std.json.Value needs { std.sys.Random } fails { Mistake } {
-    let source = without_bom(text)
-    let value = std.json.Value.parse(source) catch {
-        bad => {
-            let place = bad.location(std.bytes.of_str(source))
-            fail Mistake { line: place.line, column: place.column, message: "expected ${bad.expected}, but found ${token_name(bad.found)}" }
-        }
+/// What is in db.json.
+pub struct Data {
+    /// The text of the file, in which every row has an ID.
+    pub text: str
+    /// The same as values, in which every ID of a row is text.
+    pub value: std.json.Value
+}
+
+/// Reads the text of db.json. Every row gets an ID if it has none.
+pub fn parse_data(text: str) -> Data needs { std.sys.Random } fails { Mistake } {
+    let parsed = parse_json(text)?
+    check_resources(parsed)?
+    let complete = with_ids(text, parsed) catch {
+        std.os.Errno { .. } => fail Mistake { line: 1, column: 1, message: "a row has no ID, and this computer could not make a random one" }
+        bad => fail mistake_at(text, bad)
     }
-    let std.json.Value.Object { keys, values } = move value else {
+    let value = if complete == text { move parsed } else { parse_json(complete)? }
+    Data { text: complete, value: with_text_ids(value) }
+}
+
+pub fn parse_json(text: str) -> std.json.Value fails { Mistake } {
+    std.json.Value.parse(text) catch { bad => fail mistake_at(text, bad) }
+}
+
+priv fn mistake_at(text: str, bad: std.json.Bad) -> Mistake {
+    let place = bad.location(std.bytes.of_str(text))
+    Mistake { line: place.line, column: place.column, message: "expected ${bad.expected}, but found ${token_name(bad.found)}" }
+}
+
+priv fn check_resources(value: std.json.Value) fails { Mistake } {
+    let std.json.Value.Object { keys, .. } = value else {
         fail Mistake { line: 1, column: 1, message: "the file must hold one object, like { \"products\": [] }" }
     }
-    let built = std.json.object()
     for i in 0..keys.len() {
         if keys[i] == RESERVED_NAME {
             fail Mistake { line: 1, column: 1, message: "a resource cannot be called $RESERVED_NAME, because Mockingblood uses that address itself" }
         }
-        let resource = with_text_ids(values[i]) catch {
-            std.os.Errno { .. } => fail Mistake { line: 1, column: 1, message: "a row has no ID, and this computer could not make a random one" }
-        }
-        built.push(keys[i], resource)
     }
-    built.finish()
 }
 
 /// What the person who wrote the file would call it.
@@ -82,33 +97,32 @@ priv fn token_name(token: std.json.Token) -> str {
     }
 }
 
-/// Windows tools often put an invisible mark at the start of a text file.
-priv fn without_bom(text: str) -> str {
-    std.text.strip_prefix(text, "\u{feff}") ?? text.clone()
+priv fn with_text_ids(data: std.json.Value) -> std.json.Value {
+    let .Object { keys, values } = data else { return data.clone() }
+    let built = std.json.object()
+    for r in 0..keys.len() {
+        if values[r] is .List { items } {
+            let rows: Vec<std.json.Value> = []
+            for i in 0..items.len() { rows.push(with_text_id(items[i])) }
+            built.push(keys[r], std.json.Value.List { items: move rows.items })
+        } else {
+            built.push(keys[r], values[r])
+        }
+    }
+    built.finish()
 }
 
-priv fn with_text_ids(value: std.json.Value) -> std.json.Value needs { std.sys.Random } fails { std.os.Errno } {
-    let .List { items } = value else { return value.clone() }
-    let rows: Vec<std.json.Value> = []
-    for i in 0..items.len() { rows.push(with_text_id(items[i])?) }
-    std.json.Value.List { items: move rows.items }
-}
-
-priv fn with_text_id(row: std.json.Value) -> std.json.Value needs { std.sys.Random } fails { std.os.Errno } {
+/// A number ID as text, the way json-server answers it.
+priv fn with_text_id(row: std.json.Value) -> std.json.Value {
     let .Object { keys, values } = row else { return row.clone() }
     let built = std.json.object()
-    let has_id = false
     for i in 0..keys.len() {
-        if keys[i] == "id" {
-            has_id = true
-            if values[i] is .Number { value } {
-                built.push("id", std.json.Value.Str { value: value.text.clone() })
-                continue
-            }
+        if keys[i] == "id" && values[i] is .Number { value } {
+            built.push("id", std.json.Value.Str { value: value.text.clone() })
+        } else {
+            built.push(keys[i], values[i])
         }
-        built.push(keys[i], values[i])
     }
-    if !has_id { built.push("id", std.json.Value.Str { value: new_id()? }) }
     built.finish()
 }
 
@@ -117,42 +131,113 @@ pub fn new_id() -> str needs { std.sys.Random } fails { std.os.Errno } {
     std.enc.base64_str(std.sys.Random.bytes(8)?, .UrlNoPad)
 }
 
-/// Finds what `path` names: `/products`, `/products/1` or `/profile`. The path is as it was sent,
-/// still percent-encoded and without its query.
-pub fn find(data: std.json.Value, path: str) -> Found {
-    let parts: Vec<str> = []
-    for part in without_end_slash(path).split("/") {
+/// The names in an address: `/products/1` gives `products` and `1`. The path is as it was sent, still
+/// percent-encoded and without its query.
+priv fn names_in(path: str) -> Vec<str> fails { std.Malformed } {
+    let names: Vec<str> = []
+    // The path starts with a slash, so the first part is always empty.
+    let plain_path = without_end_slash(path)
+    for part in plain_path[1..plain_path.len()].clone().split("/") {
         let plain = ""
         // The decoder reads `+` as a space, which is only right in a query.
-        std.url.decode_component(part.replace("+", "%2B"), mut plain) catch { std.Malformed { .. } => return .BadAddress }
-        parts.push(plain)
+        std.url.decode_component(part.replace("+", "%2B"), mut plain)?
+        names.push(plain)
     }
-    // The path starts with a slash, so the first part is always empty.
-    if parts.len() < 2 || parts.len() > 3 || parts[1] == SCHEMA_KEY { return .Missing }
-    let .Some(resource) = data.get_view(parts[1]) else { return .Missing }
-    if parts.len() == 3 { return find_row(resource, parts[2]) }
-    if resource is .Str { value } { return .Text { text: value.clone() } }
-    .Json { text: pretty(resource) }
+    names
+}
+
+/// Where a resource is in the file, or a row in a list.
+@derive(Copy)
+priv struct Place {
+    resource: u64
+    row: Option<u64>
+}
+
+priv fn place_of(data: std.json.Value, names: Vec<str>) -> Option<Place> {
+    if names.is_empty() || names.len() > 2 || names[0] == SCHEMA_KEY { return .None }
+    let .Object { keys, values } = data else { return .None }
+    // For a name that is there twice, the last one counts, as in JavaScript.
+    let resource = keys.len()
+    for i in 0..keys.len() { if keys[i] == names[0] { resource = i } }
+    if resource == keys.len() { return .None }
+    if names.len() == 1 { return .Some(Place { resource, row: .None }) }
+    let .List { items } = values[resource] else { return .None }
+    for i in 0..items.len() {
+        // Only objects can have an ID.
+        if items[i].get_view("id") is .Some(id) && id is .Str { value } && value == names[1] {
+            return .Some(Place { resource, row: .Some(i) })
+        }
+    }
+    .None
+}
+
+/// Finds what `path` names: `/products`, `/products/1` or `/profile`.
+pub fn find(data: Data, path: str) -> Found {
+    let names = names_in(path) catch { std.Malformed { .. } => return .BadAddress }
+    let .Some(place) = place_of(data.value, names) else { return .Missing }
+    let .Object { values, .. } = data.value else { return .Missing }
+    if place.row is .Some(row) && values[place.resource] is .List { items } { return .Json { text: pretty(items[row]) } }
+    if values[place.resource] is .Str { value } { return .Text { text: value.clone() } }
+    .Json { text: pretty(values[place.resource]) }
+}
+
+/// What a request asks to change.
+@derive(Eq, Show, Copy)
+pub enum Action {
+    /// `POST`: a new row.
+    Add
+    /// `PUT`: another row or object instead of the one that is there.
+    Replace
+    /// `PATCH`: only the members that were sent.
+    Merge
+    /// `DELETE`: one row less.
+    Remove
+}
+
+/// The outcome of a change that is not saved yet.
+pub enum Change {
+    /// The new text of the file, and the answer to the request.
+    Done { text: str, answer: str }
+    Missing
+    BadAddress
+}
+
+/// Changes what `path` names. `body` is the object that was sent.
+pub fn change(data: Data, action: Action, path: str, body: std.json.Value) -> Change needs { std.sys.Random } fails { std.json.Bad, std.os.Errno } {
+    let names = names_in(path) catch { std.Malformed { .. } => return .BadAddress }
+    let .Some(place) = place_of(data.value, names) else { return .Missing }
+    let old = old_value(data, place)?
+    if place.row is .Some(row) {
+        let id = id_member((old.get_view("id") ?? return .Missing).clone())
+        let new = match action {
+            .Add => return .Missing
+            .Remove => return .Done { text: remove_row(data.text, place.resource, row)?, answer: pretty(with_text_id(old)) }
+            .Replace => merged([body.clone(), id])
+            .Merge => merged([old, body.clone(), id])
+        }
+        return .Done { text: replace_row(data.text, place.resource, row, new)?, answer: pretty(with_text_id(new)) }
+    }
+    if old.is_array() {
+        if action != .Add { return .Missing }
+        let new = merged([body.clone(), id_member(std.json.Value.Str { value: new_id()? })])
+        return .Done { text: add_row(data.text, place.resource, new)?, answer: pretty(new) }
+    }
+    let new = match action {
+        .Add | .Remove => return .Missing
+        .Replace => merged([body.clone()])
+        .Merge => merged([old, body.clone()])
+    }
+    .Done { text: replace_resource(data.text, place.resource, new)?, answer: pretty(new) }
 }
 
 priv fn without_end_slash(path: str) -> str {
     if path.len() > 1 && path.ends_with("/") { path[0..path.len() - 1].clone() } else { path.clone() }
 }
 
-priv fn find_row(resource: std.json.Value, id: str) -> Found {
-    let .List { items } = resource else { return .Missing }
-    for i in 0..items.len() {
-        // Only objects can have an ID.
-        let .Some(row_id) = items[i].get_view("id") else { continue }
-        if row_id is .Str { value } && value == id { return .Json { text: pretty(items[i]) } }
-    }
-    .Missing
-}
-
 /// The resources in the file, in the file's order.
-pub fn resources(data: std.json.Value) -> Vec<Resource> {
+pub fn resources(data: Data) -> Vec<Resource> {
     let found: Vec<Resource> = []
-    let .Object { keys, values } = data else { return found }
+    let .Object { keys, values } = data.value else { return found }
     for i in 0..keys.len() {
         if keys[i] == SCHEMA_KEY { continue }
         let rows: Option<u64> = if values[i].is_array() { .Some(values[i].len()) } else { .None }

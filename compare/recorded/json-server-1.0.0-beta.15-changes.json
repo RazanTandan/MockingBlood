@@ -1,0 +1,981 @@
+{
+ "recordedFrom": "json-server 1.0.0-beta.15",
+ "node": "v24.12.0",
+ "note": "Odd changes: values instead of objects, empty and broken bodies, odd addresses and IDs. json-server was started again with the same seed for each scenario.",
+ "seed": "{\n  \"products\": [\n    { \"id\": \"1\", \"name\": \"Shoes\", \"price\": 50 },\n    { \"id\": \"2\", \"name\": \"Bag\", \"price\": 30 }\n  ],\n  \"ids\": [ { \"id\": 7, \"n\": 1 }, { \"id\": null, \"n\": 2 }, { \"n\": 3 } ],\n  \"empty\": [],\n  \"profile\": { \"name\": \"My shop\", \"id\": 5 },\n  \"version\": 3,\n  \"motto\": \"hello\",\n  \"nothing\": null\n}\n",
+ "scenarios": {
+  "values": {
+   "steps": [
+    {
+     "request": {
+      "method": "PUT",
+      "path": "/version",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"a\":1}"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"c-2zL6/jxehGKZfK5pzlqZCGSgoOE\"",
+       "Content-Length": "12"
+      },
+      "body": "{\n  \"a\": 1\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PATCH",
+      "path": "/version",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"b\":1}"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"16-gFmvInMcm4Js2WjWxwDTep+xwAQ\"",
+       "Content-Length": "22"
+      },
+      "body": "{\n  \"a\": 1,\n  \"b\": 1\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PUT",
+      "path": "/motto",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"a\":1}"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"c-2zL6/jxehGKZfK5pzlqZCGSgoOE\"",
+       "Content-Length": "12"
+      },
+      "body": "{\n  \"a\": 1\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PATCH",
+      "path": "/nothing",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"a\":1}"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"c-2zL6/jxehGKZfK5pzlqZCGSgoOE\"",
+       "Content-Length": "12"
+      },
+      "body": "{\n  \"a\": 1\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PUT",
+      "path": "/nothing",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"a\":1}"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"c-2zL6/jxehGKZfK5pzlqZCGSgoOE\"",
+       "Content-Length": "12"
+      },
+      "body": "{\n  \"a\": 1\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "POST",
+      "path": "/version",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"a\":1}"
+     },
+     "answer": {
+      "status": 404,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+       "Content-Length": "26"
+      },
+      "body": "{\n  \"error\": \"Not Found\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "DELETE",
+      "path": "/version",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": ""
+     },
+     "answer": {
+      "status": 404,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+       "Content-Length": "26"
+      },
+      "body": "{\n  \"error\": \"Not Found\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "GET",
+      "path": "/version"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"16-gFmvInMcm4Js2WjWxwDTep+xwAQ\"",
+       "Content-Length": "22"
+      },
+      "body": "{\n  \"a\": 1,\n  \"b\": 1\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "GET",
+      "path": "/motto"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"c-2zL6/jxehGKZfK5pzlqZCGSgoOE\"",
+       "Content-Length": "12"
+      },
+      "body": "{\n  \"a\": 1\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "GET",
+      "path": "/nothing"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"c-2zL6/jxehGKZfK5pzlqZCGSgoOE\"",
+       "Content-Length": "12"
+      },
+      "body": "{\n  \"a\": 1\n}"
+     }
+    }
+   ],
+   "fileAfter": "{\n  \"products\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": 50\n    },\n    {\n      \"id\": \"2\",\n      \"name\": \"Bag\",\n      \"price\": 30\n    }\n  ],\n  \"ids\": [\n    {\n      \"id\": \"7\",\n      \"n\": 1\n    },\n    {\n      \"id\": null,\n      \"n\": 2\n    },\n    {\n      \"n\": 3,\n      \"id\": \"Br_jmZ4Eg70\"\n    }\n  ],\n  \"empty\": [],\n  \"profile\": {\n    \"name\": \"My shop\",\n    \"id\": 5\n  },\n  \"version\": {\n    \"a\": 1,\n    \"b\": 1\n  },\n  \"motto\": {\n    \"a\": 1\n  },\n  \"nothing\": {\n    \"a\": 1\n  },\n  \"$schema\": \"./node_modules/json-server/schema.json\"\n}"
+  },
+  "emptybody": {
+   "steps": [
+    {
+     "request": {
+      "method": "PUT",
+      "path": "/products/1",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": ""
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"f-LVI7jms7TcBMKj05knQDuy04c1o\"",
+       "Content-Length": "15"
+      },
+      "body": "{\n  \"id\": \"1\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PATCH",
+      "path": "/products/2",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": ""
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"2f-jDo3+313EyPdP7Gp/fahTyGS/N4\"",
+       "Content-Length": "47"
+      },
+      "body": "{\n  \"id\": \"2\",\n  \"name\": \"Bag\",\n  \"price\": 30\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PUT",
+      "path": "/profile",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": ""
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"2-vyGp6PvFo4RvsFtPoIWeCReyIC8\"",
+       "Content-Length": "2"
+      },
+      "body": "{}"
+     }
+    },
+    {
+     "request": {
+      "method": "PATCH",
+      "path": "/profile",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": ""
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"2-vyGp6PvFo4RvsFtPoIWeCReyIC8\"",
+       "Content-Length": "2"
+      },
+      "body": "{}"
+     }
+    },
+    {
+     "request": {
+      "method": "POST",
+      "path": "/empty",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "  "
+     },
+     "answer": {
+      "status": 500,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "text/plain; charset=utf-8",
+       "X-Content-Type-Options": "nosniff",
+       "Transfer-Encoding": "chunked"
+      },
+      "body": "Unexpected end of JSON input"
+     }
+    },
+    {
+     "request": {
+      "method": "POST",
+      "path": "/empty",
+      "headers": {}
+     },
+     "answer": {
+      "status": 201,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"19-qPN6gynJS7CB5RElIRpbamFWqkE\"",
+       "Content-Length": "25"
+      },
+      "body": "{\n  \"id\": \"Wiyy-hOlQRs\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PUT",
+      "path": "/products/2",
+      "headers": {}
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"f-VS+ePz4ptqSI69HKpKWitDFUO2Q\"",
+       "Content-Length": "15"
+      },
+      "body": "{\n  \"id\": \"2\"\n}"
+     }
+    }
+   ],
+   "fileAfter": "{\n  \"products\": [\n    {\n      \"id\": \"1\"\n    },\n    {\n      \"id\": \"2\"\n    }\n  ],\n  \"ids\": [\n    {\n      \"id\": \"7\",\n      \"n\": 1\n    },\n    {\n      \"id\": null,\n      \"n\": 2\n    },\n    {\n      \"n\": 3,\n      \"id\": \"djDu89eIlgA\"\n    }\n  ],\n  \"empty\": [\n    {\n      \"id\": \"Wiyy-hOlQRs\"\n    }\n  ],\n  \"profile\": {},\n  \"version\": 3,\n  \"motto\": \"hello\",\n  \"nothing\": null,\n  \"$schema\": \"./node_modules/json-server/schema.json\"\n}"
+  },
+  "missingbad": {
+   "steps": [
+    {
+     "request": {
+      "method": "PUT",
+      "path": "/products/99",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{bad"
+     },
+     "answer": {
+      "status": 500,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "text/plain; charset=utf-8",
+       "X-Content-Type-Options": "nosniff",
+       "Transfer-Encoding": "chunked"
+      },
+      "body": "Expected property name or &#39;}&#39; in JSON at position 1 (line 1 column 2)"
+     }
+    },
+    {
+     "request": {
+      "method": "PATCH",
+      "path": "/products/99",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "[1]"
+     },
+     "answer": {
+      "status": 400,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"2b-oMxcujYMlckIMaeQYqFg2fuT6v0\"",
+       "Content-Length": "43"
+      },
+      "body": "{\n  \"error\": \"Body must be a JSON object\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "POST",
+      "path": "/nope",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{bad"
+     },
+     "answer": {
+      "status": 500,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "text/plain; charset=utf-8",
+       "X-Content-Type-Options": "nosniff",
+       "Transfer-Encoding": "chunked"
+      },
+      "body": "Expected property name or &#39;}&#39; in JSON at position 1 (line 1 column 2)"
+     }
+    },
+    {
+     "request": {
+      "method": "POST",
+      "path": "/nope",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "[1]"
+     },
+     "answer": {
+      "status": 400,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"2b-oMxcujYMlckIMaeQYqFg2fuT6v0\"",
+       "Content-Length": "43"
+      },
+      "body": "{\n  \"error\": \"Body must be a JSON object\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PUT",
+      "path": "/nope/1",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "[1]"
+     },
+     "answer": {
+      "status": 400,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"2b-oMxcujYMlckIMaeQYqFg2fuT6v0\"",
+       "Content-Length": "43"
+      },
+      "body": "{\n  \"error\": \"Body must be a JSON object\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PUT",
+      "path": "/profile",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "[1]"
+     },
+     "answer": {
+      "status": 400,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"2b-oMxcujYMlckIMaeQYqFg2fuT6v0\"",
+       "Content-Length": "43"
+      },
+      "body": "{\n  \"error\": \"Body must be a JSON object\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PATCH",
+      "path": "/profile",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "3"
+     },
+     "answer": {
+      "status": 400,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"2b-oMxcujYMlckIMaeQYqFg2fuT6v0\"",
+       "Content-Length": "43"
+      },
+      "body": "{\n  \"error\": \"Body must be a JSON object\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PUT",
+      "path": "/products/1",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "[1]"
+     },
+     "answer": {
+      "status": 400,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"2b-oMxcujYMlckIMaeQYqFg2fuT6v0\"",
+       "Content-Length": "43"
+      },
+      "body": "{\n  \"error\": \"Body must be a JSON object\"\n}"
+     }
+    }
+   ],
+   "fileAfter": "(unchanged)"
+  },
+  "addresses": {
+   "steps": [
+    {
+     "request": {
+      "method": "POST",
+      "path": "/products/",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"a\":1}"
+     },
+     "answer": {
+      "status": 201,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"23-yTRl7lCQJXwgnyj0x1/HUQDL6GA\"",
+       "Content-Length": "35"
+      },
+      "body": "{\n  \"a\": 1,\n  \"id\": \"KAAXDljQ43w\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PATCH",
+      "path": "/products/1/",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"price\":1}"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"30-HZAFPV/CLCvSFJeR1QdGn1/zQ+k\"",
+       "Content-Length": "48"
+      },
+      "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 1\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "DELETE",
+      "path": "/products/2/",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": ""
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"2f-jDo3+313EyPdP7Gp/fahTyGS/N4\"",
+       "Content-Length": "47"
+      },
+      "body": "{\n  \"id\": \"2\",\n  \"name\": \"Bag\",\n  \"price\": 30\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "POST",
+      "path": "/",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"a\":1}"
+     },
+     "answer": {
+      "status": 404,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "text/plain; charset=utf-8",
+       "X-Content-Type-Options": "nosniff",
+       "Transfer-Encoding": "chunked"
+      },
+      "body": "Not Found"
+     }
+    },
+    {
+     "request": {
+      "method": "DELETE",
+      "path": "/",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": ""
+     },
+     "answer": {
+      "status": 404,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "text/plain; charset=utf-8",
+       "X-Content-Type-Options": "nosniff",
+       "Transfer-Encoding": "chunked"
+      },
+      "body": "Not Found"
+     }
+    },
+    {
+     "request": {
+      "method": "PUT",
+      "path": "/products/1/x",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"a\":1}"
+     },
+     "answer": {
+      "status": 404,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+       "Content-Length": "26"
+      },
+      "body": "{\n  \"error\": \"Not Found\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "POST",
+      "path": "/products?name=x",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"a\":2}"
+     },
+     "answer": {
+      "status": 201,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"23-90gwSb91cSoD++V+eeWNaMgdnlM\"",
+       "Content-Length": "35"
+      },
+      "body": "{\n  \"a\": 2,\n  \"id\": \"YF2pmz_w5CU\"\n}"
+     }
+    }
+   ],
+   "fileAfter": "{\n  \"products\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": 1\n    },\n    {\n      \"a\": 1,\n      \"id\": \"KAAXDljQ43w\"\n    },\n    {\n      \"a\": 2,\n      \"id\": \"YF2pmz_w5CU\"\n    }\n  ],\n  \"ids\": [\n    {\n      \"id\": \"7\",\n      \"n\": 1\n    },\n    {\n      \"id\": null,\n      \"n\": 2\n    },\n    {\n      \"n\": 3,\n      \"id\": \"Eu6qZkXkdoI\"\n    }\n  ],\n  \"empty\": [],\n  \"profile\": {\n    \"name\": \"My shop\",\n    \"id\": 5\n  },\n  \"version\": 3,\n  \"motto\": \"hello\",\n  \"nothing\": null,\n  \"$schema\": \"./node_modules/json-server/schema.json\"\n}"
+  },
+  "ids": {
+   "steps": [
+    {
+     "request": {
+      "method": "PATCH",
+      "path": "/ids/7",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"n\":9}"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"19-RNw0V9r3NUM45/l7Nw+TtRynCo8\"",
+       "Content-Length": "25"
+      },
+      "body": "{\n  \"id\": \"7\",\n  \"n\": 9\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PUT",
+      "path": "/ids/7",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"n\":10}"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"1a-xQXOKfAHCxmIh2jcNXfjAMDZsvU\"",
+       "Content-Length": "26"
+      },
+      "body": "{\n  \"n\": 10,\n  \"id\": \"7\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PATCH",
+      "path": "/ids/null",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"n\":9}"
+     },
+     "answer": {
+      "status": 404,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+       "Content-Length": "26"
+      },
+      "body": "{\n  \"error\": \"Not Found\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "DELETE",
+      "path": "/ids/null",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": ""
+     },
+     "answer": {
+      "status": 404,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+       "Content-Length": "26"
+      },
+      "body": "{\n  \"error\": \"Not Found\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PATCH",
+      "path": "/profile",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"id\":6}"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"22-ysYEu0Qn/WLUwuALtZto+Cui9UQ\"",
+       "Content-Length": "34"
+      },
+      "body": "{\n  \"name\": \"My shop\",\n  \"id\": 6\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PUT",
+      "path": "/profile",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"id\":7,\"name\":\"x\"}"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"1c-faO2H3YW6hTdnEXmsRCxiRhZI/4\"",
+       "Content-Length": "28"
+      },
+      "body": "{\n  \"id\": 7,\n  \"name\": \"x\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "POST",
+      "path": "/empty",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"b\":1,\"id\":null,\"a\":2}"
+     },
+     "answer": {
+      "status": 201,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"2d-Cub7SDNlcDCYFlYkGraQAbMjn/M\"",
+       "Content-Length": "45"
+      },
+      "body": "{\n  \"b\": 1,\n  \"id\": \"4iLJJ0u_u1Y\",\n  \"a\": 2\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PATCH",
+      "path": "/products/1",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"zeta\":1,\"name\":\"N\",\"alpha\":{\"x\":[1]}}"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"65-QlWl4gC2/ZgeCBdTtQOmwrlim9Q\"",
+       "Content-Length": "101"
+      },
+      "body": "{\n  \"id\": \"1\",\n  \"name\": \"N\",\n  \"price\": 50,\n  \"zeta\": 1,\n  \"alpha\": {\n    \"x\": [\n      1\n    ]\n  }\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PUT",
+      "path": "/products/1",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"b\":1,\"a\":2}"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"23-MmTNUTHGSYpRbCzKtkqjKDG3V8s\"",
+       "Content-Length": "35"
+      },
+      "body": "{\n  \"b\": 1,\n  \"a\": 2,\n  \"id\": \"1\"\n}"
+     }
+    },
+    {
+     "request": {
+      "method": "PATCH",
+      "path": "/products/2",
+      "headers": {
+       "Content-Type": "application/json"
+      },
+      "body": "{\"price\":null,\"\":1}"
+     },
+     "answer": {
+      "status": 200,
+      "headers": {
+       "X-Powered-By": "tinyhttp",
+       "Access-Control-Allow-Origin": "*",
+       "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+       "Access-Control-Allow-Headers": "content-type",
+       "Content-Type": "application/json",
+       "etag": "W/\"3a-GRfcQVI98v4n/DzZdCyBrRmeWe0\"",
+       "Content-Length": "58"
+      },
+      "body": "{\n  \"id\": \"2\",\n  \"name\": \"Bag\",\n  \"price\": null,\n  \"\": 1\n}"
+     }
+    }
+   ],
+   "fileAfter": "{\n  \"products\": [\n    {\n      \"b\": 1,\n      \"a\": 2,\n      \"id\": \"1\"\n    },\n    {\n      \"id\": \"2\",\n      \"name\": \"Bag\",\n      \"price\": null,\n      \"\": 1\n    }\n  ],\n  \"ids\": [\n    {\n      \"n\": 10,\n      \"id\": \"7\"\n    },\n    {\n      \"id\": null,\n      \"n\": 2\n    },\n    {\n      \"n\": 3,\n      \"id\": \"fBrRLqA1ADs\"\n    }\n  ],\n  \"empty\": [\n    {\n      \"b\": 1,\n      \"id\": \"4iLJJ0u_u1Y\",\n      \"a\": 2\n    }\n  ],\n  \"profile\": {\n    \"id\": 7,\n    \"name\": \"x\"\n  },\n  \"version\": 3,\n  \"motto\": \"hello\",\n  \"nothing\": null,\n  \"$schema\": \"./node_modules/json-server/schema.json\"\n}"
+  }
+ }
+}

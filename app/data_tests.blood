@@ -61,7 +61,7 @@ test "number IDs become text and big numbers stay exact" {
 test "a row without an ID gets one that finds it" {
     provide { std.sys.Random.Live } {
         let data = parse_data(r#"{ "a": [{ "n": 1 }, { "n": 2 }] }"#)?
-        let rows = data.get("a")?
+        let rows = data.value.get("a")?
         let first = rows.at(0)?.get("id")?.as_str() ?? ""
         let second = rows.at(1)?.get("id")?.as_str() ?? ""
         assert first.len() == 11
@@ -104,11 +104,5 @@ test "files that hold no resources are refused" {
         for text in ["", "[]", "3", "\"x\"", "{} {}", "{ \"__mockingblood\": [] }"] {
             assert mistake_in(text) is .Some(_)
         }
-    }
-}
-
-test "an invisible mark at the start is skipped" {
-    provide { std.sys.Random.Live } {
-        assert mistake_in("\u{feff}{ \"a\": [] }") is .None
     }
 }

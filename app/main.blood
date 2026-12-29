@@ -5,6 +5,8 @@ const DEFAULT_PORT: u16 = 3000
 
 /// More workers than any browser asks for at once.
 const WORKERS: u64 = 64
+/// More requests than there can be connections, so that a burst of writes waits its turn and is not turned away.
+const WAITING_REQUESTS: u64 = 4096
 const LARGEST_REQUEST_BYTES: u64 = 1024 * 1024
 
 const USAGE: str = "Usage: mockingblood <file.json> [--port <number>]
@@ -46,13 +48,16 @@ pub fn main() -> u8 {
                 0
             }
             .Serve { path, port } => {
-                let data = load(path) catch {
-                    LoadError { message } => {
+                let first = load(path) catch {
+                    LoadError { message, .. } => {
                         std.sys.Stdio.eprintln(message)
                         return 1
                     }
                 }
-                provide { Store.Loaded(data), Workers, http.SseHub.None } { serve(path, port) }
+                // A link to the file must stay a link, so save the file it leads to.
+                let file = std.sys.Fs.resolve(path) ?? path
+                remove_leftovers(file)
+                provide { Store.InFile(file, first), Workers, http.SseHub.None } { serve(path, port) }
             }
         }
     }
@@ -69,7 +74,7 @@ priv fn serve(path: str, port: u16) -> u8 needs { Store, http.WorkerHandler, htt
     }
     defer handle.release()
     let workers = std.num.min(WORKERS, http.WorkerPool.max_workers())
-    let pool = http.WorkerPool.new(http.WorkerConfig { workers }) catch {
+    let pool = http.WorkerPool.new(http.WorkerConfig { workers, offload: http.OffloadOptions { max_in_flight: WAITING_REQUESTS } }) catch {
         http.WorkerLimitExceeded { .. } => {
             server.close()
             std.sys.Stdio.eprintln("Could not start the workers. This is a bug in Mockingblood.")
