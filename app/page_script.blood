@@ -1,0 +1,604 @@
+namespace mockingblood
+
+// The script of the page at `/`. It shows data with `textContent` and `value` only, never as HTML.
+
+pub const PAGE_SCRIPT: str = r#"'use strict'
+
+const STATE = '/__mockingblood/state'
+const ROWS_ON_A_PAGE = 100
+const $ = id => document.getElementById(id)
+
+/** Makes an element. Text among the children stays text. */
+function make(tag, properties = {}, ...children) {
+  const element = Object.assign(document.createElement(tag), properties)
+  element.append(...children)
+  return element
+}
+
+// ---- Values ----
+// JavaScript would turn 5.50 into 5.5 and damage long numbers. So every text is kept with an `s` before it, and
+// every number as text with an `n` before it. Names of fields get an `s` too, which also keeps their order.
+
+const TOKENS = /"([^"\\]*(?:\\.[^"\\]*)*)"|-?\d[\d.eE+-]*/g
+const NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/
+
+const read = text => JSON.parse(text.replace(TOKENS, (all, string) => string === undefined ? `"n${all}"` : `"s${string}"`))
+const write = (value, indent) => JSON.stringify(value, null, indent).replace(TOKENS, (all, string) => string === undefined ? all : string[0] === 'n' ? string.slice(1) : `"${string.slice(1)}"`)
+
+const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
+
+function kindOf(value) {
+  if (typeof value === 'string') return value[0] === 'n' ? 'number' : 'text'
+  if (typeof value === 'boolean') return 'boolean'
+  return value === null ? 'null' : 'json'
+}
+
+/** A value on one line, for a cell. */
+const short = value => (typeof value === 'string' ? value.slice(1, 300) : write(value).slice(0, 300))
+
+// ---- Inputs for values ----
+
+const KINDS = { text: 'Text', number: 'Number', boolean: 'True or false', json: 'List or object', null: 'Null' }
+
+/** An input for a value of one kind. `get` gives the value, or undefined if it was left empty. It throws an Error if it is wrong. */
+function inputFor(kind, value) {
+  const empty = value === undefined
+  let control
+  if (kind === 'text') {
+    const text = empty ? '' : typeof value === 'string' ? value.slice(1) : write(value)
+    control = make('textarea', { rows: Math.min(8, text.split('\n').length), value: text })
+  } else if (kind === 'number') {
+    control = make('input', { inputMode: 'decimal', autocomplete: 'off', value: typeof value === 'string' ? value.slice(1) : '' })
+  } else if (kind === 'boolean') {
+    control = make('select', {}, ...(empty ? [''] : []).concat('true', 'false').map(text => make('option', { value: text }, text)))
+    if (!empty) control.value = String(value === true || value === 'strue')
+  } else if (kind === 'json') {
+    const text = empty ? '' : write(value, 2)
+    control = make('textarea', { className: 'code', rows: Math.min(12, Math.max(2, text.split('\n').length)), value: text, spellcheck: false })
+  } else {
+    control = make('input', { value: 'null', disabled: true })
+  }
+  const before = control.value
+  return {
+    control,
+    get() {
+      if (kind === 'null') return null
+      if (control.value === before && (empty || kindOf(value) === kind)) return value
+      if (kind === 'text') return 's' + control.value
+      const text = control.value.trim()
+      if (text === '' && empty) return undefined
+      if (kind === 'boolean') return text === 'true'
+      if (kind === 'number') {
+        if (!NUMBER.test(text)) throw new Error('Type a number, such as 5.50.')
+        return 'n' + text
+      }
+      try { JSON.parse(text) } catch (error) { throw new Error(`This is not valid JSON. ${error.message}`) }
+      return read(text)
+    },
+  }
+}
+
+// ---- Talking to Mockingblood ----
+
+async function send(method, address, body) {
+  let answer
+  try {
+    answer = await fetch(address, { method, body, headers: body === undefined ? {} : { 'Content-Type': 'application/json' } })
+  } catch {
+    throw new Error('Mockingblood did not answer. Is it still running?')
+  }
+  const text = await answer.text()
+  if (answer.ok) return text
+  let reason = text
+  try { reason = JSON.parse(text).error } catch { /* not JSON, so show it as it is */ }
+  if (answer.status === 404) reason = 'It is not there any more. Something else deleted it.'
+  throw new Error(reason)
+}
+
+/** Why no address leads to a row or resource with this name. Empty if one does. */
+function whyUnreachable(name) {
+  if (name === '' || name === '.' || name === '..' || name.startsWith('/') || name.endsWith('/') || name.includes('//')) return 'No address can lead to this name. Change it in the file.'
+  return ''
+}
+const addressOf = (...names) => '/' + names.map(encodeURIComponent).join('/')
+
+// ---- What is shown ----
+
+let state = null       // what the server said last
+let data = null        // the value of the shown resource
+let shown = null       // the name and version that `data` is from
+let page = 0
+let drawn = { of: null, page: 0, columns: '', rows: new Map() }
+let editing = null     // the cell that is being edited
+
+const current = () => {
+  let name = null
+  try { name = decodeURIComponent(location.hash.slice(2)) } catch { /* a broken address: show the first one */ }
+  return state.resources.find(r => r.name === name && location.hash) ?? state.resources[0]
+}
+
+let asking = null
+/** Asks whether anything changed, and shows it. One question at a time, in order. */
+function refresh() {
+  const mine = asking = (asking ?? Promise.resolve()).then(ask).then(() => { if (asking === mine) asking = null })
+  return mine
+}
+
+function live(text, name) {
+  if ($('live').textContent === text) return
+  $('live').textContent = text
+  $('live').className = name
+}
+
+async function ask() {
+  try {
+    const next = JSON.parse(await send('GET', STATE))
+    const changed = !state || next.version !== state.version || next.problem !== state.problem || next.path !== state.path
+    state = next
+    live('Live', '')
+    if (changed) drawAround()
+    await showResource()
+  } catch (error) {
+    live('Not connected', 'off')
+    if (!state) report(error)
+  }
+}
+
+function drawAround() {
+  const file = state.path.split(/[\\/]/).pop()
+  document.title = `${file} \u00b7 Mockingblood`
+  $('file').textContent = file
+  $('file').title = state.path
+  $('problem').hidden = !state.problem
+  $('problem').textContent = `${state.problem.replace(state.path, file).replace(/[^.?]$/, '$&.')} Until that is fixed, this is the last good data and nothing can be saved.`
+}
+
+let listed = ''
+/** The list of resources. It is only drawn again if it changed, so that a click is never lost. */
+function drawResources(resource) {
+  const now = JSON.stringify([state.resources, resource?.name])
+  if (now === listed) return
+  listed = now
+  $('resources').replaceChildren(...state.resources.map(r => {
+    const link = make('a', { href: '#/' + encodeURIComponent(r.name), title: r.name }, make('span', {}, r.name || '(no name)'), make('span', {}, r.rows === undefined ? '' : r.rows.toLocaleString('en')))
+    if (r === resource) link.setAttribute('aria-current', 'page')
+    return make('li', {}, link)
+  }))
+}
+
+async function showResource() {
+  const resource = current()
+  drawResources(resource)
+  $('heading').hidden = $('scroll').hidden = $('try').hidden = !resource
+  if (!resource) $('pages').hidden = true
+  if (!resource) return note('The file has no resources yet. Add a list to it, such as "products": [], and it shows up here.')
+  if (shown?.name === resource.name && shown.version === state.version) return
+  const why = whyUnreachable(resource.name)
+  const version = state.version
+  const text = why ? 'null' : await send('GET', addressOf(resource.name))
+  if (current() !== resource) return showResource()
+  const other = shown?.name !== resource.name
+  data = resource.kind === 'text' && !why ? 's' + text : read(text)
+  shown = { name: resource.name, version }
+  if (other) {
+    page = 0
+    editing = null
+    $('scroll').scrollTo(0, 0)
+  }
+  draw(resource, why)
+  suggest(other)
+}
+
+function note(text) {
+  $('note').textContent = text
+  $('note').hidden = !text
+}
+
+function draw(resource, why) {
+  $('name').textContent = resource.name
+  $('address').textContent = why ? '' : location.origin + addressOf(resource.name)
+  $('copy-address').hidden = Boolean(why)
+  $('add').hidden = Boolean(why) || resource.kind !== 'list'
+  $('edit').hidden = Boolean(why) || resource.kind !== 'object'
+  $('pages').hidden = true
+  if (why) { note(why); drawTable(resource.name, [], []); return }
+  if (resource.kind === 'list') return drawList(resource)
+  if (resource.kind === 'object') {
+    note(Object.keys(data).length ? '' : 'This object is empty. Choose Edit to add fields.')
+    const rows = Object.entries(data).map(([field, value]) => ({
+      key: field,
+      cells: [{ value: field, isKey: true }, { value, kind: kindOf(value), save: value => patch(addressOf(resource.name), field, value) }],
+    }))
+    return drawTable(resource.name, rows.length ? [['Field'], ['Value']] : [], rows)
+  }
+  note('This page edits lists and objects. Change a single value like this one in the file.')
+  drawTable(resource.name, [['Value']], [{ key: '', cells: [{ value: data }] }])
+}
+
+function drawList(resource) {
+  const columns = new Map() // the name of each field, and the kind of its first value
+  const seen = new Set()
+  const rows = data.map((row, index) => {
+    if (!isObject(row)) return { row, index, why: 'Only objects can be edited here.' }
+    for (const field in row) {
+      const kind = kindOf(row[field])
+      if (!columns.has(field) || (columns.get(field) === 'null' && kind !== 'null')) columns.set(field, kind)
+    }
+    const id = row.sid
+    if (kindOf(id) !== 'text' || id === undefined) return { row, index, why: 'This row has no text or number as its ID, so no address leads to it.' }
+    const again = seen.has(id)
+    seen.add(id)
+    return { row, index, id: id.slice(1), why: again ? 'Another row has the same ID, and the address leads to that one.' : whyUnreachable(id.slice(1)) }
+  })
+  const fields = [...columns.keys()].filter(field => field !== 'sid')
+  if (columns.has('sid')) fields.unshift('sid')
+  const plain = rows.some(r => !isObject(r.row))
+
+  page = Math.min(page, Math.max(0, Math.ceil(rows.length / ROWS_ON_A_PAGE) - 1))
+  const from = page * ROWS_ON_A_PAGE
+  const part = rows.slice(from, from + ROWS_ON_A_PAGE)
+  note(rows.length ? '' : 'No rows yet. Choose Add row, or send a POST request.')
+  $('pages').hidden = rows.length <= ROWS_ON_A_PAGE
+  $('range').textContent = `Rows ${(from + 1).toLocaleString('en')} to ${(from + part.length).toLocaleString('en')} of ${rows.length.toLocaleString('en')}`
+  $('previous').disabled = page === 0
+  $('next').disabled = from + part.length >= rows.length
+
+  drawTable(resource.name, [...(plain ? [['Value']] : []), ...fields.map(field => [field.slice(1), columns.get(field)])], part.map(({ row, index, id, why }) => {
+    const address = why ? '' : addressOf(resource.name, id)
+    const cells = fields.map(field => {
+      if (!isObject(row) || !Object.hasOwn(row, field)) return why ? { value: undefined, kind: columns.get(field) } : { value: undefined, kind: columns.get(field), save: value => patch(address, field, value) }
+      const value = row[field], kind = kindOf(value)
+      if (why || field === 'sid') return { value, why: field === 'sid' && !why ? 'An ID cannot be changed.' : why }
+      return { value, kind: kind === 'null' ? columns.get(field) : kind, save: value => patch(address, field, value) }
+    })
+    if (plain) cells.unshift(isObject(row) ? { value: undefined } : { value: row, why })
+    return { key: why ? `${index}` : `id ${id}`, cells, why, edit: () => editRow(resource, id), remove: () => removeRow(resource, id) }
+  }))
+}
+
+const patch = (address, field, value) => send('PATCH', address, write({ [field]: value }))
+
+/** Brings the table up to date. Cells that stay the same are left alone, so that a click or an open input is never lost. */
+function drawTable(of, columns, rows) {
+  const head = $('table').tHead, body = $('table').tBodies[0]
+  const tools = rows.some(row => row.edit)
+  const same = drawn.of === of && drawn.columns === JSON.stringify([columns, tools])
+  // Other columns mean a new table. Wait with that until the open input is closed.
+  if (!same && editing && drawn.of === of) { shown = null; return }
+  $('scroll').classList.toggle('empty', columns.length === 0)
+  $('table').classList.toggle('list', tools)
+  if (!same) {
+    editing = null
+    head.replaceChildren(...columns.length ? [make('tr', {}, ...columns.map(([name, kind]) => make('th', { scope: 'col', className: kind === 'number' ? 'number' : '' }, name)), ...(tools ? [make('th', { ariaLabel: 'Actions' })] : []))] : [])
+    body.replaceChildren()
+  }
+  const old = same ? drawn.rows : new Map(), fresh = same && drawn.page === page
+  const next = new Map()
+  const wanted = new Set(rows.map(row => row.key))
+  for (const [key, entry] of old) if (!wanted.has(key)) entry.line.remove()
+  rows.forEach((row, at) => {
+    let entry = old.get(row.key)
+    if (!entry) {
+      entry = { line: make('tr', {}, ...row.cells.map(() => make('td'))), texts: [], cells: [] }
+      if (tools) entry.line.append(toolsFor(entry))
+    }
+    entry.row = row
+    row.cells.forEach((cell, i) => {
+      const text = cell.value === undefined ? '' : write(cell.value)
+      entry.cells[i] = cell
+      const box = entry.line.cells[i]
+      if (entry.texts[i] === text || box === editing?.box) return
+      entry.texts[i] = text
+      box.replaceChildren(face(entry, i))
+      box.className = cell.isKey ? 'key' : fresh ? 'fresh' : ''
+      box.onanimationend = () => box.classList.remove('fresh')
+    })
+    next.set(row.key, entry)
+    if (body.rows[at] !== entry.line) body.insertBefore(entry.line, body.rows[at] ?? null)
+  })
+  if (editing && !editing.box.isConnected) editing = null
+  drawn = { of, page, columns: JSON.stringify([columns, tools]), rows: next }
+}
+
+/** What a cell shows while it is not being edited. */
+function face(entry, i) {
+  const { value, kind, save, why } = entry.cells[i]
+  const missing = value === undefined
+  const text = missing ? '\u2013' : value === 's' ? '""' : short(value)
+  if (!save) return make('span', { className: `value ${missing ? `missing ${kind}` : kindOf(value)}`, title: why ?? '' }, text)
+  const button = make('button', { type: 'button', className: `value ${missing ? `missing ${kind}` : kindOf(value)}`, title: 'Click to edit' }, text)
+  button.ariaLabel = missing ? 'Empty. Edit' : `${text}. Edit`
+  button.onclick = () => editCell(entry, i, kind)
+  return button
+}
+
+function toolsFor(entry) {
+  const box = make('td', { className: 'tools' })
+  const why = entry.row?.why
+  const edit = make('button', { type: 'button' }, 'Edit'), remove = make('button', { type: 'button', className: 'danger' }, 'Delete')
+  edit.onclick = () => entry.row.edit()
+  remove.onclick = () => entry.row.remove()
+  queueMicrotask(() => { edit.disabled = remove.disabled = Boolean(entry.row.why); box.title = entry.row.why ?? '' })
+  box.append(edit, remove)
+  return box
+}
+
+// ---- Editing one cell ----
+
+function editCell(entry, i, kind) {
+  if (kind === 'null') kind = 'text'
+  const box = entry.line.cells[i], { value, save } = entry.cells[i]
+  const input = inputFor(kind, value === null ? undefined : value)
+  const mine = editing = { box }
+  let done = false, saving = false
+  const close = focus => {
+    done = true
+    if (editing === mine) editing = null
+    box.classList.remove('editing')
+    entry.texts[i] = entry.cells[i].value === undefined ? '' : write(entry.cells[i].value)
+    box.replaceChildren(face(entry, i))
+    if (focus) box.firstChild.focus()
+  }
+  const finish = async focus => {
+    if (done || saving) return
+    try {
+      const next = input.get()
+      if (next === undefined || (value !== undefined && write(next) === write(value))) return close(focus)
+      saving = true
+      await save(next)
+      entry.cells[i].value = next
+      close(focus)
+      hideReport()
+      refresh()
+    } catch (error) {
+      saving = false
+      input.control.setAttribute('aria-invalid', 'true')
+      report(error)
+    }
+  }
+  input.control.setAttribute('aria-label', 'New value')
+  input.control.onkeydown = event => {
+    if (event.key === 'Escape') { event.preventDefault(); hideReport(); close(true) }
+    if (event.key === 'Enter' && !event.shiftKey && !(kind === 'json' && !event.ctrlKey && !event.metaKey) && !event.isComposing) { event.preventDefault(); finish(true) }
+  }
+  input.control.onblur = () => finish(false)
+  if (kind === 'boolean') input.control.onchange = () => finish(true)
+  box.classList.remove('fresh')
+  box.classList.add('editing')
+  box.replaceChildren(input.control)
+  input.control.focus()
+  if (kind !== 'json') input.control.select?.()
+}
+
+// ---- The form for a whole row or object ----
+
+let submit = null
+
+function openForm({ title, about, fields, adding, hasId, save, danger }) {
+  $('dialog-title').textContent = title
+  $('dialog-note').textContent = about
+  $('dialog-error').textContent = ''
+  $('fields').replaceChildren()
+  $('add-field').hidden = !fields
+  $('save').textContent = danger ?? (adding ? 'Add row' : 'Save')
+  $('save').classList.toggle('danger', Boolean(danger))
+  const lines = []
+  const addLine = (name, kind, value) => {
+    const line = make('div', { className: 'field' })
+    const isNew = name === undefined
+    const label = isNew ? make('input', { placeholder: 'Name', ariaLabel: 'Name of the new field', autocomplete: 'off' }) : make('span', { className: 'label' }, name)
+    const choice = make('select', { ariaLabel: `Kind of ${name ?? 'the new field'}` }, ...Object.entries(KINDS).map(([value, text]) => make('option', { value }, text)))
+    choice.value = kind
+    const remove = make('button', { type: 'button', className: 'remove', title: 'Remove this field', ariaLabel: `Remove ${name ?? 'the new field'}` }, '\u00d7')
+    const wrong = make('span', { className: 'wrong', role: 'alert' })
+    const one = { line, wrong, name: () => isNew ? label.value : name, isNew, kind: () => choice.value, focus: () => (isNew && !label.value ? label : one.input.control).focus() }
+    const place = (kind, value) => {
+      const input = inputFor(kind, value)
+      input.control.classList.add('input')
+      input.control.ariaLabel = `Value of ${name ?? 'the new field'}`
+      one.input?.control.remove()
+      choice.after(input.control)
+      one.input = input
+    }
+    line.append(label, choice, remove, wrong)
+    place(kind, value)
+    choice.onchange = () => {
+      let now = value
+      try { now = one.input.get() } catch { /* keep what was there before */ }
+      place(choice.value, now === null ? undefined : now)
+    }
+    remove.onclick = () => { lines.splice(lines.indexOf(one), 1); line.remove(); $('add-field').focus() }
+    lines.push(one)
+    $('fields').append(line)
+    return one
+  }
+  for (const [name, kind, value] of fields ?? []) addLine(name, kind, value)
+  $('add-field').onclick = () => addLine(undefined, 'text').focus()
+  submit = async () => {
+    const found = []
+    let first = null
+    for (const one of lines) {
+      one.wrong.textContent = ''
+      try {
+        const name = one.name()
+        let value = one.input.get()
+        // A new field without a name and a value was not wanted after all.
+        if (one.isNew && name === '' && (value === undefined || value === 's')) continue
+        if (one.isNew && name === '') throw new Error('Give the field a name.')
+        if (one.isNew && name === 'id' && hasId) throw new Error('The ID cannot be set here.')
+        if (found.some(([other]) => other === 's' + name)) throw new Error('There is already a field with this name.')
+        if (value === undefined && (one.isNew || !adding)) {
+          if (one.kind() !== 'text') throw new Error('Type a value, or remove the field.')
+          value = 's'
+        }
+        if (value !== undefined) found.push(['s' + name, value])
+      } catch (error) {
+        one.wrong.textContent = error.message
+        first ??= one
+      }
+    }
+    if (first) return first.focus()
+    $('save').disabled = true
+    try {
+      await save(found)
+      $('dialog').close()
+      hideReport()
+      await refresh()
+    } catch (error) {
+      $('dialog-error').textContent = error.message
+    } finally { $('save').disabled = false }
+  }
+  $('dialog').showModal()
+  if (danger) $('cancel').focus()
+  else if (lines.length) lines[0].focus()
+}
+
+const fieldsOf = object => Object.entries(object).map(([field, value]) => [field.slice(1), kindOf(value), value])
+
+/** Sends only what changed. If a field was removed, the whole object has to be sent, in the order it had. */
+async function saveObject(address, before, found) {
+  const after = new Map(found)
+  if (Object.keys(before).some(field => !after.has(field))) {
+    const kept = Object.keys(before).filter(field => after.has(field)).map(field => [field, after.get(field)])
+    return send('PUT', address, write(Object.fromEntries([...kept, ...found])))
+  }
+  const changed = found.filter(([field, value]) => !Object.hasOwn(before, field) || write(before[field]) !== write(value))
+  if (changed.length) await send('PATCH', address, write(Object.fromEntries(changed)))
+}
+
+function addRow() {
+  const resource = current()
+  const columns = new Map()
+  for (const row of data) if (isObject(row)) for (const field in row) {
+    const kind = kindOf(row[field])
+    if (field !== 'sid' && (!columns.has(field) || columns.get(field) === 'null')) columns.set(field, kind)
+  }
+  openForm({
+    title: `Add a row to ${resource.name}`,
+    about: 'Mockingblood makes the ID. Fields you leave empty are left out.',
+    adding: true,
+    hasId: true,
+    fields: [...columns].map(([field, kind]) => [field.slice(1), kind === 'null' ? 'text' : kind, undefined]),
+    async save(found) {
+      await send('POST', addressOf(resource.name), write(Object.fromEntries(found)))
+      page = Infinity // a new row is the last one
+      queueMicrotask(async () => { await refresh(); $('table').tBodies[0].lastElementChild?.scrollIntoView({ block: 'nearest' }) })
+    },
+  })
+}
+
+function editRow(resource, id) {
+  const row = data.find(row => isObject(row) && row.sid === 's' + id)
+  const { sid, ...rest } = row
+  openForm({
+    title: `Edit ${resource.name}`,
+    about: `ID ${id}. It cannot be changed.`,
+    hasId: true,
+    fields: fieldsOf(rest),
+    save: found => saveObject(addressOf(resource.name, id), row, [['sid', sid], ...found]),
+  })
+}
+
+function editObject() {
+  const resource = current(), before = data
+  openForm({ title: `Edit ${resource.name}`, about: '', fields: fieldsOf(before), save: found => saveObject(addressOf(resource.name), before, found) })
+}
+
+function removeRow(resource, id) {
+  const row = data.find(row => isObject(row) && row.sid === 's' + id)
+  openForm({
+    title: `Delete this row from ${resource.name}?`,
+    about: short(row),
+    danger: 'Delete',
+    save: () => send('DELETE', addressOf(resource.name, id)),
+  })
+}
+
+// ---- Trying a request ----
+
+let suggested = { path: null, body: null }
+
+/** Fills in a request that fits the shown resource, unless the user typed something else. */
+function suggest(always) {
+  const method = $('method').value, resource = current()
+  if (!resource) return
+  const list = resource.kind === 'list'
+  const row = list ? data.find(row => isObject(row) && kindOf(row.sid) === 'text' && row.sid && !whyUnreachable(row.sid.slice(1))) : isObject(data) ? data : undefined
+  const path = list && row && method !== 'GET' && method !== 'POST' ? addressOf(resource.name, row.sid.slice(1)) : addressOf(resource.name)
+  const { sid, ...rest } = row ?? {}
+  const example = method === 'PATCH' ? Object.fromEntries(Object.entries(rest).filter(([, value]) => kindOf(value) !== 'json').slice(-1)) : list ? rest : row ?? {}
+  const body = write(example, 2)
+  if (always || $('path').value === suggested.path) $('path').value = path
+  if (always || $('body').value === suggested.body) $('body').value = body
+  suggested = { path, body }
+  drawCode()
+}
+
+const hasBody = () => ['POST', 'PUT', 'PATCH'].includes($('method').value)
+
+function drawCode() {
+  $('body-label').hidden = !hasBody()
+  const method = $('method').value
+  const address = JSON.stringify(location.origin + $('path').value)
+  const options = method === 'GET' ? '' : hasBody()
+    ? `, {\n  method: "${method}",\n  headers: { "Content-Type": "application/json" },\n  body: JSON.stringify(${$('body').value.trim().replaceAll('\n', '\n  ') || '{}'})\n}`
+    : `, { method: "${method}" }`
+  $('code').textContent = `const address = ${address}\nconst response = await fetch(address${options})\nconst data = await response.json()`
+}
+
+async function tryRequest() {
+  const method = $('method').value
+  const show = (text, good, body) => {
+    $('answer').hidden = false
+    $('answer-status').textContent = text
+    $('answer-status').className = good ? 'good' : 'bad'
+    $('answer-body').hidden = !body
+    $('answer-body').textContent = body.length > 100000 ? `${body.slice(0, 100000)}\n\u2026 (${body.length.toLocaleString('en')} characters in all)` : body
+  }
+  let address = { origin: null }
+  try { address = new URL($('path').value, location.origin) } catch { /* the check below says what is wrong */ }
+  if (address.origin !== location.origin || !$('path').value.startsWith('/')) return show('The address must start with one slash, such as /products.', false, '')
+  const started = performance.now()
+  try {
+    const answer = await fetch(address, { method, ...(hasBody() ? { body: $('body').value, headers: { 'Content-Type': 'application/json' } } : {}) })
+    const text = await answer.text()
+    show(`${answer.status} ${answer.statusText} in ${Math.max(1, Math.round(performance.now() - started))} ms`, answer.ok, text)
+  } catch {
+    show('Mockingblood did not answer. Is it still running?', false, '')
+  }
+  if (method !== 'GET') refresh()
+}
+
+// ---- Messages and copying ----
+
+function report(error) {
+  $('message-text').textContent = state ? error.message.replace(state.path, state.path.split(/[\\/]/).pop()) : error.message
+  $('message').hidden = false
+}
+function hideReport() { $('message').hidden = true }
+
+async function copy(button, text) {
+  const before = button.dataset.text ??= button.textContent
+  try { await navigator.clipboard.writeText(text); button.textContent = 'Copied' } catch { button.textContent = 'Could not copy' }
+  setTimeout(() => { button.textContent = before }, 1500)
+}
+
+// ---- Start ----
+
+$('copy-address').onclick = event => copy(event.target, $('address').textContent)
+$('copy-code').onclick = event => copy(event.target, $('code').textContent)
+$('add').onclick = addRow
+$('edit').onclick = editObject
+$('previous').onclick = () => { page--; draw(current(), ''); $('scroll').scrollTo(0, 0) }
+$('next').onclick = () => { page++; draw(current(), ''); $('scroll').scrollTo(0, 0) }
+$('cancel').onclick = () => $('dialog').close()
+$('message-close').onclick = hideReport
+$('form').onsubmit = event => { event.preventDefault(); submit() }
+$('request').onsubmit = event => { event.preventDefault(); tryRequest() }
+$('method').onchange = () => suggest(false)
+$('path').oninput = $('body').oninput = drawCode
+addEventListener('hashchange', () => { if (state) showResource().catch(report) })
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() })
+setInterval(() => { if (!document.hidden && !asking) refresh() }, 1000)
+refresh()
+"#

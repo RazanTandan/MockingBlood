@@ -136,7 +136,11 @@ browser   -- HTTP -->  data page   --/
   Two edits within a few milliseconds can get the same time, so for a file less than 2 seconds old it compares the content too. No background watcher.
 - **Requests:** they run on the worker pool, so a delayed one does not hold up the rest.
 - **Our own addresses:** the page is at `/`, and everything else of ours is under `/__mockingblood/`. A resource with that name gets a clear error at start.
-- **The page:** HTML, CSS and JavaScript built into the program, with no outside libraries. Data is shown with `textContent` only.
+- **The page:** HTML, CSS and JavaScript built into the program, with no outside libraries. Data is shown with `textContent` and `value` only.
+  The browser is told to run nothing but our own script and to never show the page inside another website.
+- **Numbers on the page:** JavaScript would turn `5.50` into `5.5` and damage long numbers, so the page keeps every number as text.
+- **Live:** the page asks once a second whether the data changed (`/__mockingblood/state`), and draws only the cells that did.
+- **Saving from the page:** it uses the same API as your app, and sends only the fields that changed.
 
 ### Who may use the API
 
@@ -167,12 +171,14 @@ mockingblood/
     store.blood      the data, the lock, loading and saving
     edit.blood       changing only what is needed in the file's text
     query.blood      filters, sorting and pages
-    page.blood       the data page
+    page.blood       the data page: HTML and styles
+    page_script.blood  the data page: its script
     *_tests.blood    tests next to each file
   compare/
     recorded/        json-server's answers
     replay.mjs       sends the same requests to Mockingblood and lists differences
     saving.mjs       tries to damage a db.json: many writes, kills, locks, edits by others
+    page.mjs         uses the data page in a real browser
   examples/db.json
 ```
 
@@ -194,6 +200,16 @@ Limits found:
 - Run one Mockingblood for each file. Two on the same file never damage it, but with 200 writes at once, up to 2 confirmed ones were lost.
 - A file that lies elsewhere and is reached through a link should stay a link. Windows did not allow making one here, so this is untested.
 - With 100,000 rows (8 MB), one change takes about 0.3 seconds. Small files take about 10 ms.
+
+**Phase 3 is done** (2026-12-29). `node compare/page.mjs` adds, edits and deletes products in headless Chrome or Edge with real clicks and
+keys, and checks both `db.json` and what an app gets on its next request.
+
+Limits found:
+
+- Rows that no address leads to can be seen but not edited, and the page says why: a second row with the same ID, or an ID such as `..` or `a//b`.
+- The page does not edit single values, such as `"version": 3`. json-server's API cannot change them either without turning them into objects.
+- Not tested in Firefox or Safari.
+- The program does not open the browser by itself yet. That comes with `--no-browser` in Phase 4.
 
 As in IDEA.md, with these additions:
 

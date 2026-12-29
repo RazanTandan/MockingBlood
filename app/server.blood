@@ -45,19 +45,20 @@ pub fn respond(req: http.Request) -> http.Response needs { Store } {
 }
 
 priv fn answer(req: http.Request) -> http.Response needs { Store } {
+    let path = std.text.from_utf8_lossy(req.path())
+    if path == "/" || path.starts_with("/$RESERVED_NAME/") { return answer_page(req.method(), path) }
     match req.method() {
         .Options => http.Response.empty(204)
-        .Get | .Head => answer_get(std.text.from_utf8_lossy(req.path()))
-        .Post => answer_change(req, .Add)
-        .Put => answer_change(req, .Replace)
-        .Patch => answer_change(req, .Merge)
-        .Delete => answer_change(req, .Remove)
+        .Get | .Head => answer_get(path)
+        .Post => answer_change(req, .Add, path)
+        .Put => answer_change(req, .Replace, path)
+        .Patch => answer_change(req, .Merge, path)
+        .Delete => answer_change(req, .Remove, path)
         .Trace | .Connect | .Query => not_found()
     }
 }
 
 priv fn answer_get(path: str) -> http.Response needs { Store } {
-    if path == "/" { return http.Response.text(200, index_text(Store.resources())) }
     match Store.find(path) {
         .Json { text } | .Text { text } => json_response(200, text)
         .Missing => not_found()
@@ -65,12 +66,12 @@ priv fn answer_get(path: str) -> http.Response needs { Store } {
     }
 }
 
-priv fn answer_change(req: http.Request, action: Action) -> http.Response needs { Store } {
+priv fn answer_change(req: http.Request, action: Action, path: str) -> http.Response needs { Store } {
     let nothing = std.json.object().finish()
     let body = if action == .Remove { nothing } else {
         sent_object(req.body_bytes()) catch { BadBody { message } => return error_response(400, message) }
     }
-    match Store.change(action, std.text.from_utf8_lossy(req.path()), body) {
+    match Store.change(action, path, body) {
         .Done { answer } => json_response(if action == .Add { 201 } else { 200 }, answer)
         .Missing => not_found()
         .BadAddress => error_response(400, "Bad Request")
@@ -91,16 +92,47 @@ priv fn sent_object(bytes: [u8]) -> std.json.Value fails { BadBody } {
     value
 }
 
-/// The list of resources at `/`, until the data page takes its place.
-pub fn index_text(resources: Vec<Resource>) -> str {
-    let text = "Mockingblood is running.\n\n"
-    if resources.is_empty() { text.push("The file has no resources yet.\n") }
-    for resource in resources {
-        text.push("/${resource.name}")
-        if resource.rows is .Some(rows) { text.push(if rows == 1 { "  (1 row)" } else { "  ($rows rows)" }) }
-        text.push("\n")
+/// The page at `/`, and what it asks for at our own addresses.
+priv fn answer_page(method: http.Method, path: str) -> http.Response needs { Store } {
+    if method is .Options { return http.Response.empty(204) }
+    if !(method is .Get) && !(method is .Head) { return not_found() }
+    match path {
+        "/" => page_response(PAGE_HTML, "text/html")
+        "/__mockingblood/page.css" => page_response(PAGE_CSS, "text/css")
+        "/__mockingblood/page.js" => page_response(PAGE_SCRIPT, "text/javascript")
+        "/__mockingblood/state" => json_response(200, state_json(Store.overview())).with_header("Cache-Control", "no-store")
+        _ => not_found()
     }
-    text
+}
+
+/// The page may only use what Mockingblood itself serves, and no other website may show it in a frame.
+const PAGE_RULES: str = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+priv fn page_response(text: str, content_type: str) -> http.Response {
+    http.Response.text(200, text.clone())
+        .with_content_type("$content_type; charset=utf-8")
+        .with_header("Content-Security-Policy", PAGE_RULES)
+        .with_header("X-Content-Type-Options", "nosniff")
+        .with_header("Cache-Control", "no-store")
+}
+
+/// What the page asks for every second, to notice changes.
+priv fn state_json(overview: Overview) -> str {
+    let list: Vec<std.json.Value> = []
+    for resource in overview.resources {
+        let one = std.json.object()
+        one.push("name", .Str { value: resource.name.clone() })
+        let kind = match resource.kind { .List => "list", .Object => "object", .Text => "text", .Value => "value" }
+        one.push("kind", .Str { value: kind })
+        if resource.rows is .Some(rows) { one.push("rows", std.json.Value.from_u64(rows)) }
+        list.push(one.finish())
+    }
+    let all = std.json.object()
+    all.push("path", .Str { value: overview.path.clone() })
+    all.push("version", .Str { value: "${overview.version}" })
+    all.push("problem", .Str { value: overview.problem.clone() })
+    all.push("resources", .List { items: move list.items })
+    all.finish().encode()
 }
 
 priv fn not_found() -> http.Response { error_response(404, "Not Found") }

@@ -58,9 +58,37 @@ test "missing and broken addresses are errors" {
     }
 }
 
-test "the start page lists the resources" {
+test "the page is served with strict rules" {
     provide { InMemory, Store.InFile("db.json", not_loaded()), Routes } {
-        assert body(send(get("/"))?) == "Mockingblood is running.\n\n/products  (1 row)\n/profile\n/motto\n"
+        let page = send(get("/"))?
+        assert page.status == 200
+        assert header(page, "Content-Type") == "text/html; charset=utf-8"
+        assert header(page, "Content-Security-Policy").contains("frame-ancestors 'none'")
+        // Everything it needs must be there.
+        for path in ["/__mockingblood/page.css", "/__mockingblood/page.js"] {
+            assert body(page).contains(path)
+            assert send(get(path))?.status == 200
+        }
+        assert send(get("/__mockingblood/nope"))?.status == 404
+        assert send(delete("/__mockingblood/state"))?.status == 404
+        assert send(http.TestReq.get("/").host("evil.example"))?.status == 403
+        assert send(get("/__mockingblood/state").header("Origin", "https://evil.example"))?.status == 403
+    }
+}
+
+test "the page can tell what is in the file and when it changed" {
+    provide { InMemory, Store.InFile("db.json", not_loaded()), Routes } {
+        let state = get("/__mockingblood/state")
+        let all = answers(DB, [state.clone(), state.clone(), post("/products", "{}"), state.clone()])?
+        let first = std.json.Value.parse(body(all[0]))?
+        assert first.get("path")?.as_str() == .Some("db.json")
+        assert first.get("problem")?.as_str() == .Some("")
+        assert first.get("resources")?.encode() == r#"[{"name":"products","kind":"list","rows":1},{"name":"profile","kind":"object"},{"name":"motto","kind":"text"}]"#
+        assert body(all[0]) == body(all[1])
+        let later = std.json.Value.parse(body(all[3]))?
+        assert later.get("version")?.as_str() != first.get("version")?.as_str()
+        std.sys.write_text("db.json", "{")?
+        assert body(http.call_exchange(state)).contains("has a mistake on line 1")
     }
 }
 

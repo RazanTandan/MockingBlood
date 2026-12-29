@@ -16,7 +16,7 @@ priv fn load_message(path: str) -> str needs { std.sys.Fs, std.sys.Random } {
 test "a file is loaded" {
     provide { std.sys.MemFs, std.sys.Random.Live } {
         std.sys.write_text("db.json", "{ \"a\": [] }")?
-        assert resources(load("db.json")?.data) == [Resource { name: "a", rows: .Some(0) }]
+        assert resources(load("db.json")?.data) == [Resource { name: "a", kind: .List, rows: .Some(0) }]
     }
 }
 
@@ -132,7 +132,7 @@ test "an edit made in an editor shows up and is kept" {
     }
 }
 
-priv fn resources_named() -> str needs { Store } { std.text.join([r.name.clone() for r in Store.resources()], " ") }
+priv fn resources_named() -> str needs { Store } { std.text.join([r.name.clone() for r in Store.overview().resources], " ") }
 
 test "a file with a mistake is never overwritten" {
     provide { InMemory, Store.InFile("db.json", not_loaded()) } {

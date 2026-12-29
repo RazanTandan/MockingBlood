@@ -21,9 +21,21 @@ const LEFTOVER_NS: i64 = 60_000_000_000
 pub shareable service Store {
     /// What the path of an address leads to.
     fn find(path: str) -> Found
-    fn resources() -> Vec<Resource>
+    /// What the page shows around the data.
+    fn overview() -> Overview
     /// Changes what the path leads to and saves the file. `body` is the object that was sent.
     fn change(action: Action, path: str, body: std.json.Value) -> Saved
+}
+
+@derive(Eq, Show)
+pub struct Overview {
+    /// The path of the file.
+    pub path: str
+    /// Another number whenever the data changed.
+    pub version: i64
+    /// What is wrong with the file now. Empty if it is fine.
+    pub problem: str
+    pub resources: Vec<Resource>
 }
 
 /// The outcome of a change.
@@ -71,10 +83,12 @@ priv struct State {
     seen_at: i64
     /// What is wrong with the file now. Empty if it is fine.
     problem: str
+    /// Goes up whenever the data changes.
+    version: i64
 }
 
 priv fn shared_state(first: Loaded) -> std.sync.Shared<std.sync.Mutex<State>> {
-    std.sync.Shared.new_mutex<State>(State { seen: .Some(first.stamp), seen_at: first.stamp.modified, problem: "", file: first.clone() })
+    std.sync.Shared.new_mutex<State>(State { seen: .Some(first.stamp), seen_at: first.stamp.modified, problem: "", version: first.stamp.modified, file: first.clone() })
 }
 
 /// The data in the file at `path`. An edit made by another program shows up in the next answer.
@@ -89,10 +103,10 @@ pub layer Store.InFile(file_path: str, first: Loaded): Store needs { std.sys.Fs,
         })
     }
 
-    fn resources() -> Vec<Resource> {
+    fn overview() -> Overview {
         std.sync.Shared.with_mutex(state, { mut s =>
             refresh(file_path, mut s)
-            resources(s.file.data)
+            Overview { path: file_path.clone(), version: s.version, problem: s.problem.clone(), resources: resources(s.file.data) }
         })
     }
 
@@ -110,6 +124,7 @@ priv fn refresh(path: str, mut state: State) needs { std.sys.Fs, std.sys.Random,
         let now = stamp_of(path)
         let error = try {
             state.file = load(path)?
+            state.version = state.version + 1
             state.seen = .Some(state.file.stamp)
             state.seen_at = time
             if !state.problem.is_empty() { std.sys.Stdio.eprintln("$path is fine again.") }
@@ -170,6 +185,7 @@ priv fn change_file(path: str, mut state: State, action: Action, address: str, b
                     .Changed => continue
                     .Failed => return .Refused { status: 500, message: "Nothing was changed. $path could not be written. Is it read-only, or is another program using it?" }
                     .Written => {
+                        state.version = state.version + 1
                         state.seen_at = std.sys.Clock.wall().ns
                         let now = stamp_of(path)
                         // Another length means that someone changed it since, so it is read again.

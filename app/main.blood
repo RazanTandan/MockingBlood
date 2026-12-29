@@ -11,7 +11,7 @@ const LARGEST_REQUEST_BYTES: u64 = 1024 * 1024
 
 const USAGE: str = "Usage: mockingblood <file.json> [--port <number>]
 
-Serves the data in a JSON file as a REST API.
+Serves the data in a JSON file as a REST API, with a page at / to see and edit it.
 
   --port <number>   Port to serve on (3000 unless given)
   --help            Show this message
@@ -82,7 +82,7 @@ priv fn serve(path: str, port: u16) -> u8 needs { Store, http.WorkerHandler, htt
         }
     }
     defer pool.release()
-    std.sys.Stdio.eprintln(started_message(path, port, Store.resources()))
+    std.sys.Stdio.eprintln(started_message(path, port, Store.overview().resources))
     let problem: str = scope {
         let working = fork { pool.run() }
         let ended: str = try {
@@ -135,7 +135,7 @@ priv fn parse_port(text: str) -> u16 fails { UsageError } {
 }
 
 pub fn started_message(path: str, port: u16, resources: Vec<Resource>) -> str {
-    let text = "Mockingblood is serving $path  (Ctrl+C stops it)\n"
+    let text = "Mockingblood is serving $path  (Ctrl+C stops it)\n\n  See and edit your data:  http://localhost:$port\n"
     for resource in resources { text.push("\n  http://localhost:$port/${resource.name}") }
     if resources.is_empty() { text.push("\n  The file has no resources yet.") }
     text

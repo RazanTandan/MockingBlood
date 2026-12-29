@@ -29,10 +29,15 @@ pub enum Found {
     BadAddress
 }
 
-/// One resource, for the list at `/` and the one printed at the start.
+/// What a resource holds, which decides how the page shows it.
+@derive(Eq, Show, Copy)
+pub enum Kind { List, Object, Text, Value }
+
+/// One resource, for the page and for the list printed at the start.
 @derive(Eq, Show)
 pub struct Resource {
     pub name: str
+    pub kind: Kind
     /// How many rows, for a list.
     pub rows: Option<u64>
 }
@@ -241,7 +246,13 @@ pub fn resources(data: Data) -> Vec<Resource> {
     for i in 0..keys.len() {
         if keys[i] == SCHEMA_KEY { continue }
         let rows: Option<u64> = if values[i].is_array() { .Some(values[i].len()) } else { .None }
-        found.push(Resource { name: keys[i].clone(), rows })
+        let kind = match values[i] {
+            .List { .. } => Kind.List
+            .Object { .. } => Kind.Object
+            .Str { .. } => Kind.Text
+            _ => Kind.Value
+        }
+        found.push(Resource { name: keys[i].clone(), kind, rows })
     }
     found
 }
