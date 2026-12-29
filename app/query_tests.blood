@@ -39,6 +39,13 @@ test "filters compare numbers and text" {
     ] { assert ids(raw)? == wanted }
 }
 
+test "a number that is too large for JavaScript counts as Infinity" {
+    let rows = r#"[{ "id": "a", "n": 1e999 }, { "id": "b", "n": 5 }, { "id": "c", "n": 0 }, { "id": "d", "n": -1e999 }]"#
+    for (raw, wanted) in [("n=0", "c"), ("n:gt=4", "a,b"), ("n:lt=0", "d"), ("_sort=n", "d,c,b,a")] {
+        assert ids_in(rows, raw)? == wanted
+    }
+}
+
 test "true, false and null are not text" {
     for (raw, wanted) in [("flag=true", "1"), ("flag:ne=true", "2"), ("note=null", "1"), ("note:in=null,text", "1,2"), ("flag=1", ""), ("maker=null", "10")] { assert ids(raw)? == wanted }
 }

@@ -93,6 +93,38 @@ const tests = {
     check('those that were given are allowed', allowed.every(a => a.status === 200) && allowed.map(a => a.headers['access-control-allow-origin']).join() === 'https://good.example,null')
   },
 
+  async 'large requests'(check) {
+    const server = await start([]), headers = { Origin: 'http://localhost:5173' }
+    const post = size => send(server, 'POST', '/rows', { headers, body: JSON.stringify({ text: 'x'.repeat(size) }) })
+    check('1 MB is accepted', (await post(1024 * 1024 - 11)).status === 201)
+    const before = fs.readFileSync(server.file, 'utf8')
+    for (const size of [1024 * 1024 - 10, 5_000_000]) {
+      const large = await post(size)
+      check(`${size.toLocaleString('en')} letters are refused, and a page can read why`, large.status === 413 && large.body.includes('larger than 1 MB') && large.headers['access-control-allow-origin'] === headers.Origin, `${large.status}`)
+    }
+    check('the file was not touched', fs.readFileSync(server.file, 'utf8') === before)
+  },
+
+  async 'a port that is in use'(check) {
+    for (const host of ['127.0.0.1', '0.0.0.0', '::1', '::']) {
+      const other = http.createServer((_, answer) => answer.end('another app')), at = ++port
+      if (!await new Promise(done => other.once('error', () => done(false)).listen(at, host, () => done(true)))) { check(`an app on ${host} cannot be tried here`, true); continue }
+      try {
+        const file = path.join(folder, `${at}.json`)
+        fs.writeFileSync(file, SEED)
+        const child = spawn(program, [file, '--port', String(at), '--no-browser'], { stdio: ['ignore', 'ignore', 'pipe'] })
+        running.add(child)
+        let log = ''
+        child.stderr.on('data', part => { log += part })
+        const code = await Promise.race([new Promise(done => child.once('close', done)), wait(5000).then(() => 'still running')])
+        check(`another app on ${host} is noticed`, code === 1 && log.includes(`Try --port ${at + 1}`), code === 1 ? '' : `${code}`)
+      } finally {
+        other.close()
+        other.closeAllConnections()
+      }
+    }
+  },
+
   async host(check) {
     // On a Mac, only 127.0.0.1 is there unless someone adds others.
     if (process.platform === 'darwin') return check('--host is skipped on a Mac', true)

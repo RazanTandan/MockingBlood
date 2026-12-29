@@ -39,6 +39,8 @@ test "opening the API to the network prints a warning and the address for a phon
     let resources: Vec<Resource> = [Resource { name: "products", kind: .List, rows: .Some(1) }]
     let alone = started_message(Options { path: "db.json" }, ["192.168.1.5"], resources)
     assert alone.contains("http://localhost:3000/products")
+    let odd: Vec<Resource> = [Resource { name: "a/b c", kind: .Object, rows: .None }]
+    assert started_message(Options { path: "db.json" }, [], odd).contains("http://localhost:3000/a%2Fb%20c")
     assert !alone.contains("Warning") && !alone.contains("192.168.1.5")
     let open = started_message(Options { path: "db.json", host: "0.0.0.0" }, ["192.168.1.5"], resources)
     assert open.contains("Warning: everyone on your network can see and change this data.")

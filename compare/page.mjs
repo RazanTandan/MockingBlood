@@ -319,6 +319,9 @@ try {
     await until('a row with an odd ID can be deleted', () => tab.run(`document.querySelector('tbody').rows.length === 6`))
     await tab.run(`location.hash = '#/'`)
     await until('a resource without a name does not break the page', () => tab.run(`document.querySelectorAll('nav a')[2].textContent.startsWith('(no name)')`))
+    await until('and the page says why it cannot be opened', () => tab.run(`document.getElementById('note').textContent.startsWith('No address can lead')`))
+    await wait(100)
+    check('without an error message', await tab.run(`document.getElementById('message').hidden`), await tab.run(`document.getElementById('message-text').textContent`))
     check('the page has no errors of its own here', tab.problems.length === 0, tab.problems.join('\n'))
     await tab.close()
   }
@@ -343,6 +346,16 @@ try {
     await tab.close()
   }
 
+  async function useLostConnection({ say, until }) {
+    say('\na connection that is lost')
+    const tab = await open(24903, 'http://localhost:24904')
+    await until('the page is live', () => tab.run(`document.getElementById('live').textContent.startsWith('Live')`))
+    // The next question gets no answer at all, as when a phone leaves the Wi-Fi.
+    await tab.run(`{ const real = window.fetch; let lost = false; window.fetch = (address, options) => lost ? real(address, options) : new Promise((_, fail) => { lost = true; options.signal?.addEventListener('abort', () => fail(options.signal.reason)) }) }`)
+    await until('the page notices it', () => tab.run(`document.getElementById('live').textContent === 'Not connected'`), 9000)
+    await until('and goes on when it is back', () => tab.run(`document.getElementById('live').textContent.startsWith('Live')`))
+  }
+
   const looks = async ({ say, check, until }) => {
     say('\nother screens')
     for (const [name, size] of [['dark', { dark: true }], ['medium', { width: 1000 }], ['phone', { width: 390, height: 800 }]]) {
@@ -355,7 +368,7 @@ try {
   }
 
   const run = async test => { const one = part(); try { await test(one) } catch (error) { if (error !== STOP) { failed++; one.say(error.stack) } } one.print() }
-  await Promise.all([run(use), run(useLarge), run(useReadOnly)])
+  await Promise.all([run(use), run(useLarge), run(useReadOnly), run(useLostConnection)])
   await run(looks)
 } catch (error) {
   failed++

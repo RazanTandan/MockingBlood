@@ -1,11 +1,12 @@
 name: Release
 
 # Builds and tests the program on each system, and makes the npm package from the results.
-# Publishing a release on GitHub starts it and attaches the files. "Run workflow" does the same without a release.
+# Pushing a tag such as v0.1.1 starts it. The release only appears when every file is built and tested, so it is never empty.
+# "Run workflow" does the same without a release.
 # It does not publish to npm.
 on:
-  release:
-    types: [published]
+  push:
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -140,15 +141,18 @@ jobs:
       - shell: bash
         run: node compare/npm.mjs dist/*.tgz
 
-  attach:
-    name: Attach to the release
-    if: github.event_name == 'release'
+  publish:
+    name: Publish the release
+    if: github.ref_type == 'tag'
     needs: try-npm
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           path: dist
@@ -156,6 +160,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd dist
-          sha256sum mockingblood-* > SHA256SUMS.txt
-          gh release upload "${{ github.event.release.tag_name }}" * --clobber --repo "${{ github.repository }}"
+          version=$(node -p "require('./npm/package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then echo "The tag is $GITHUB_REF_NAME, but the version is $version." >&2; exit 1; fi
+          (cd dist && sha256sum mockingblood-* > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "Mockingblood $version" --notes-file docs/release-notes.md

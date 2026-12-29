@@ -82,14 +82,16 @@ function inputFor(kind, value) {
 // ---- Talking to Mockingblood ----
 
 async function send(method, address, body) {
+  // Without an end, one lost answer would stop the page for good. A change has none, because nobody could tell whether it was made.
+  const signal = method === 'GET' ? AbortSignal.timeout(address === STATE ? 5000 : 60000) : undefined
   let answer
   try {
     // The header says that this is the page itself, which does not have to wait for --delay.
-    answer = await fetch(address, { method, body, headers: { 'X-Mockingblood-Page': '1', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) } })
+    answer = await fetch(address, { method, body, signal, headers: { 'X-Mockingblood-Page': '1', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) } })
   } catch {
     throw new Error('Mockingblood did not answer. Is it still running?')
   }
-  const text = await answer.text()
+  const text = await answer.text().catch(() => { throw new Error('Mockingblood stopped in the middle of an answer. Is it still running?') })
   if (answer.ok) return text
   let reason = text
   try { reason = JSON.parse(text).error } catch { /* not JSON, so show it as it is */ }
@@ -153,7 +155,7 @@ function drawAround() {
   $('file').textContent = file
   $('file').title = state.path
   $('problem').hidden = !state.problem
-  $('problem').textContent = `${state.problem.replace(state.path, file).replace(/[^.?]$/, '$&.')} Until that is fixed, this is the last good data and nothing can be saved.`
+  $('problem').textContent = `${state.problem.replace(state.path, () => file).replace(/[^.?]$/, '$&.')} Until that is fixed, this is the last good data and nothing can be saved.`
 }
 
 let listed = ''
@@ -538,7 +540,8 @@ function suggest(always) {
   const method = $('method').value, resource = current()
   if (!resource) return
   const list = resource.kind === 'list'
-  const row = list ? data.find(row => isObject(row) && kindOf(row.sid) === 'text' && row.sid && !whyUnreachable(row.sid.slice(1))) : isObject(data) ? data : undefined
+  // Without an address that leads to it, there is no data.
+  const row = list ? data?.find(row => isObject(row) && kindOf(row.sid) === 'text' && row.sid && !whyUnreachable(row.sid.slice(1))) : isObject(data) ? data : undefined
   const path = list && row && method !== 'GET' && method !== 'POST' ? addressOf(resource.name, row.sid.slice(1)) : addressOf(resource.name)
   const { sid, ...rest } = row ?? {}
   const example = method === 'PATCH' ? Object.fromEntries(Object.entries(rest).filter(([, value]) => kindOf(value) !== 'json').slice(-1)) : list ? rest : row ?? {}
@@ -587,7 +590,7 @@ async function tryRequest() {
 // ---- Messages and copying ----
 
 function report(error) {
-  $('message-text').textContent = state ? error.message.replace(state.path, state.path.split(/[\\/]/).pop()) : error.message
+  $('message-text').textContent = state ? error.message.replace(state.path, () => state.path.split(/[\\/]/).pop()) : error.message
   $('message').hidden = false
 }
 function hideReport() { $('message').hidden = true }

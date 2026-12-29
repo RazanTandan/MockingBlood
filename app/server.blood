@@ -1,5 +1,8 @@
 namespace mockingblood
 
+/// The largest request that can change something.
+const LARGEST_REQUEST_BYTES: u64 = 1024 * 1024
+
 /// Sends every request to the workers, so that a slow one does not hold up the rest.
 pub layer Routes(options: Options): http.Exchange needs { Store } {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
@@ -120,6 +123,9 @@ priv fn answer_get(req: http.Request, path: str) -> http.Response needs { Store 
 priv fn answer_change(req: http.Request, action: Action, path: str) -> http.Response needs { Store } {
     if action == .Remove && std.text.from_utf8_lossy(req.query()).contains("_dependent") {
         return error_response(400, "Nothing was deleted. Mockingblood does not support _dependent yet")
+    }
+    if req.body_bytes().len > LARGEST_REQUEST_BYTES {
+        return error_response(413, "Nothing was changed. The request is larger than 1 MB, which is the most Mockingblood accepts")
     }
     let nothing = std.json.object().finish()
     let body = if action == .Remove { nothing } else {

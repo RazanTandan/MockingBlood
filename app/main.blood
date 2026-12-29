@@ -1,6 +1,6 @@
 namespace mockingblood
 
-const VERSION: str = "0.1.0"
+const VERSION: str = "0.1.1"
 const DEFAULT_PORT: u16 = 3000
 
 /// More workers than any browser asks for at once.
@@ -11,7 +11,10 @@ const LONGEST_DELAY_MS: u64 = 30_000
 
 /// More requests than there can be connections, so that a burst of writes waits its turn and is not turned away.
 const WAITING_REQUESTS: u64 = 4096
-const LARGEST_REQUEST_BYTES: u64 = 1024 * 1024
+/// The largest request that is read at all. One between LARGEST_REQUEST_BYTES and this gets an answer that says what is wrong.
+const MOST_READ_BYTES: u64 = 8 * 1024 * 1024
+/// How long to wait for another program on the same port. On this computer, one that is there answers at once.
+const PORT_WAIT_NS: i64 = 50_000_000
 
 const USAGE: str = "Usage: mockingblood <file.json> [options]
 
@@ -93,7 +96,11 @@ pub fn main() -> u8 {
 priv fn serve(options: Options) -> u8 needs { Store, std.sys.Process, std.sys.Env, http.WorkerHandler, http.SseHub, std.tasks.Tasks, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Stdio } {
     let port = options.port
     let addr = (std.sys.Ipv4Addr.parse(options.host) ?? std.sys.Ipv4Addr.from_bits(http.LOOPBACK)).bits()
-    let config = http.ServerConfig { addr, port, config: http.Config { max_body: LARGEST_REQUEST_BYTES } }
+    let config = http.ServerConfig { addr, port, config: http.Config { max_body: MOST_READ_BYTES } }
+    if is_port_taken(options) {
+        std.sys.Stdio.eprintln(cannot_serve_message(options))
+        return 1
+    }
     let (server, handle) = http.BoundServer.bind(move config) catch {
         std.sys.IoError { .. } => {
             std.sys.Stdio.eprintln(cannot_serve_message(options))
@@ -130,6 +137,24 @@ priv fn serve(options: Options) -> u8 needs { Store, std.sys.Process, std.sys.En
     if problem.is_empty() { return 0 }
     std.sys.Stdio.eprintln(problem)
     1
+}
+
+/// Whether another program already answers where this one would. Binding the port does not always tell: Windows allows it
+/// next to a program that serves on all addresses, and nothing forbids it next to one on `::1`. Many Node servers do
+/// that, and browsers try `::1` first for `localhost`, so they would show the other program.
+priv fn is_port_taken(options: Options) -> bool needs { std.sys.Net } {
+    let port = options.port
+    let own = if options.host == "0.0.0.0" { "127.0.0.1" } else { options.host }
+    let ip = std.sys.Ipv4Addr.parse(own) catch { std.Malformed { .. } => return false }
+    if is_answering(.V4 { ip, port }) { return true }
+    let ip = std.sys.Ipv6Addr.parse("::1") catch { std.Malformed { .. } => return false }
+    own == "127.0.0.1" && is_answering(.V6 { ip, port })
+}
+
+priv fn is_answering(address: std.sys.SocketAddr) -> bool needs { std.sys.Net } {
+    let connection = std.sys.Net.connect(address, .Some(std.os.Timespec { sec: 0, nsec: PORT_WAIT_NS })) catch { std.sys.IoError { .. } => return false }
+    std.sys.Net.close_quiet(move connection)
+    true
 }
 
 /// Reads the file and the options.
@@ -215,7 +240,10 @@ pub fn started_message(options: Options, network: Vec<str>, resources: Vec<Resou
     let own = own_address(options)
     let see = if options.read_only { "See your data:" } else { "See and edit your data:" }
     let text = "Mockingblood is serving ${options.path}  (Ctrl+C stops it)\n\n  $see  $own\n"
-    for resource in resources { text.push("\n  $own/${resource.name}") }
+    for resource in resources {
+        text.push("\n  $own/")
+        std.url.encode_component(mut text, resource.name)
+    }
     if resources.is_empty() { text.push("\n  The file has no resources yet.") }
     if options.delay_ms > 0 { text.push("\n\n  Every answer waits ${options.delay_ms} ms.") }
     if !is_on_network(options) { return text }

@@ -1,7 +1,7 @@
 // The `mockingblood` command: serves the data in one JSON file as a REST API.
 Package {
     name: "mockingblood"
-    version: "0.1.0"
+    version: "0.1.1"
     entry: "mockingblood.main"
     deps: [
         Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }

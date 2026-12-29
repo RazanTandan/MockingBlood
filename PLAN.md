@@ -164,7 +164,7 @@ browser   -- HTTP -->  data page   --/
 
 ### Limits
 
-1 MB for a request and 20 MB for `db.json`, each with a clear message.
+1 MB for a request and 20 MB for `db.json`, each with a clear message. A request over 8 MB is not read, and gets only a short 413 from Blood's `http` package.
 
 ### File layout
 
@@ -252,13 +252,14 @@ Limits found:
 - Text is sorted like JavaScript does it in English for Latin letters. Other scripts go by character code.
 - With `--delay`, more than 190 requests at once wait in line. Changes are saved one after another, about 8 ms each.
 
-**Phase 5 is ready** (2026-12-29), but nothing is published yet. From an empty npm cache to the first answer takes about 1 second, and from
+**Phase 5 is done** (2026-12-29), except for npm, which needs a login. 0.1.0 was published without files, because GitHub had no Mac free. 0.1.1 takes its place. From an empty npm cache to the first answer takes about 1 second, and from
 the downloaded zip under half a second, without the time to download and to read.
 
 How a release is made:
 
 1. Set the version in `npm/package.json`, `app/package.blood` and `app/main.blood`. `pack-npm.mjs` stops if they differ.
-2. Publish a release on GitHub. `release.yml` builds and tests everything and attaches the files, which takes a few minutes.
+2. Say what is new in `docs/release-notes.md`, and push a tag such as `v0.1.1`. `release.yml` builds and tests everything, and then publishes the
+   release with its files. If GitHub has no Mac free, the run stops after 15 minutes. Start its failed jobs again.
 3. Download `mockingblood-<version>.tgz` from the release and run `npm publish` with it. The workflow does not do this, so it needs no npm password.
 
 Found while preparing it, and solved:
@@ -275,6 +276,19 @@ Limits found:
 - The programs are not signed. Windows and macOS may warn about them. Signing costs money each year.
 - Linux needs glibc 2.34 or newer, so Alpine does not work. There is no program for Linux on ARM or for Macs with an Intel processor.
 - Not tried on a processor from before 2013. The built programs were only searched for the newer instructions.
+
+**Bugs found after 0.1.0** (2026-12-29), now fixed and tested:
+
+- With another app on the same port over IPv6, as many Node servers are, Mockingblood started anyway, and `localhost` showed the other app.
+  Windows also allowed it next to an app on all addresses. It now asks first whether anyone answers there, and says to use another port.
+  An app that starts after Mockingblood can still do this. Nothing tells us about it.
+- A request over 1 MB, such as one with a photo in it, was refused without the headers a browser needs, so a page only saw a CORS error.
+- When a request of the page got no answer at all, as when a phone leaves the Wi-Fi, the page stopped for good and still said "Live".
+- Opening a list with a name that no address leads to showed a JavaScript error on the page.
+- Numbers too large for JavaScript, such as `1e999`, counted as 0 in filters and sorting.
+- The addresses printed at the start were wrong for names with a space or a slash.
+
+About 25,000 random changes to files in random layouts were compared with a separate model of what should happen: 0 differences.
 
 As in IDEA.md, with these additions:
 

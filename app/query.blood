@@ -280,7 +280,8 @@ priv fn plain_of_json(value: std.json.Value) -> Plain {
     match value {
         .Null => .Nothing
         .Bool { value: flag } => .Flag { value: flag }
-        .Number { .. } => .Number { value: value.as_f64() ?? 0.0 }
+        // One that is too large for JavaScript, such as 1e999, counts as Infinity there.
+        .Number { .. } => .Number { value: value.as_f64() ?? (number_in(value.encode()) ?? 0.0) }
         .Str { value: text } => .Text { value: text.clone() }
         .List { .. } | .Object { .. } => .Other { value: script_text(value) }
     }
