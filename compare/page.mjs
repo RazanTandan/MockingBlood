@@ -127,7 +127,9 @@ try {
 
     say('\nediting a cell')
     check('Edit and Delete are in sight', await tab.run(`(() => { const r = document.querySelector('.tools .danger').getBoundingClientRect(); return document.elementFromPoint(r.x + 3, r.y + 5) === document.querySelector('.tools .danger') })()`))
+    const widths = `[...document.querySelectorAll('thead th')].map(th => Math.round(th.getBoundingClientRect().width)).join()`, wide = await tab.run(widths)
     await tab.click(`${cell(0, 'price')}.firstChild`)
+    check('the columns keep their widths', await tab.run(widths) === wide)
     await tab.type('49.90')
     await tab.key('Enter')
     await until('the file has it, and nothing else changed', () => now() === SHOP.replace('50.00', '49.90'))

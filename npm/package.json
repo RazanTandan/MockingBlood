@@ -1,0 +1,14 @@
+{
+  "name": "mockingblood",
+  "version": "0.1.0",
+  "description": "A mock REST API from one JSON file, with a page to see and edit your data",
+  "keywords": ["mock", "api", "rest", "fake", "server", "json", "json-server", "prototyping", "testing"],
+  "homepage": "https://github.com/RazanTandan/MockingBlood#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/RazanTandan/MockingBlood.git", "directory": "npm" },
+  "bugs": "https://github.com/RazanTandan/MockingBlood/issues",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "mockingblood": "run.mjs" },
+  "files": ["run.mjs", "programs"],
+  "engines": { "node": ">=18" }
+}

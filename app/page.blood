@@ -133,6 +133,7 @@ td { border-bottom: 1px solid var(--line); padding: 0; vertical-align: top; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover td { background: var(--soft); }
 td .value { display: block; width: 100%; min-height: 2.25rem; max-width: 22rem; padding: 0.35rem 0.7rem; border: 1px solid transparent; border-radius: 0; background: none; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+td button.value:focus-visible { outline-offset: -2px; }
 td button.value:hover:not(:disabled) { background: none; border-color: var(--quiet); }
 td .value.number { color: var(--number); font-variant-numeric: tabular-nums; }
 .list .value.number { text-align: right; }
@@ -145,6 +146,10 @@ td.tools { position: sticky; right: 0; background: var(--paper); box-shadow: -1p
 td.tools button { padding: 0.15rem 0.5rem; margin-left: 0.3rem; font-size: 0.85rem; }
 td.editing { min-width: 14rem; padding: 0.15rem; }
 td.editing > * { width: 100%; }
+td.editing:has(> [inert]) { position: relative; min-width: 0; padding: 0; }
+td.editing > [inert] { visibility: hidden; }
+td.editing > :not(:only-child):first-child { position: absolute; inset: 0.15rem; width: calc(100% - 0.3rem); height: calc(100% - 0.3rem); }
+td.editing.number > input { text-align: right; }
 button.danger { color: var(--blood); }
 button.main.danger { background: var(--blood); border-color: var(--blood); color: var(--paper); }
 @keyframes fresh { from { background: var(--fresh); } }

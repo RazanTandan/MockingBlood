@@ -1,1 +1,4 @@
+# The same line endings everywhere, because the page is part of the source code and the tests compare exact text.
 * text=auto eol=lf
+*.gif binary
+*.mp4 binary

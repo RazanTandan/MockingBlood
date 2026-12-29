@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests and comparison with json-server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # The official installer, from the same release tag as the compiler it installs.
+      - name: Install Blood 0.0.25
+        run: |
+          curl -fsSLO https://github.com/anomalyco/blood/raw/v0.0.25/tools/install/install.sh
+          sh install.sh --version 0.0.25
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch the pinned packages
+        run: blood pkg fetch
+
+      - run: blood check
+      - run: blood test
+      - run: blood lint
+
+      # As in the release, so that it is the same program that gets tested.
+      - name: Build
+        env:
+          BLOOD_CPU: generic
+        run: mkdir -p build && cd app && blood build --release -o ../build/mockingblood
+
+      - name: Compare with json-server's recorded answers
+        run: node compare/replay.mjs
+
+      - name: Try to damage db.json
+        run: node compare/saving.mjs
+
+      - name: Options
+        run: node compare/options.mjs
+
+      - name: The data page in Chrome
+        run: node compare/page.mjs

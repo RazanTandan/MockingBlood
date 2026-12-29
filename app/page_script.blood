@@ -339,7 +339,7 @@ function editCell(entry, i, kind) {
   const close = focus => {
     done = true
     if (editing === mine) editing = null
-    box.classList.remove('editing')
+    box.classList.remove('editing', 'number')
     // By now, the user may have gone on to something else.
     focus &&= box.contains(document.activeElement)
     entry.texts[i] = entry.cells[i].value === undefined ? '' : write(entry.cells[i].value)
@@ -372,7 +372,13 @@ function editCell(entry, i, kind) {
   if (kind === 'boolean') input.control.onchange = () => finish(true)
   box.classList.remove('fresh')
   box.classList.add('editing')
-  box.replaceChildren(input.control)
+  if (input.control.tagName !== 'TEXTAREA' && box.offsetWidth >= 100) {
+    // Lies over the old value, which stays there unseen, so that the columns keep their widths.
+    const old = face(entry, i)
+    old.inert = true
+    box.classList.toggle('number', kind === 'number' && !box.closest('table:not(.list)'))
+    box.replaceChildren(input.control, old)
+  } else box.replaceChildren(input.control)
   input.control.focus()
   if (kind !== 'json') input.control.select?.()
 }

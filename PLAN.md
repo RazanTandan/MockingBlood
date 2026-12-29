@@ -122,7 +122,8 @@ Three things to handle ourselves:
 - **Leftovers:** a kill during a write can leave a `.db.json.blood-tmp-…` file. Delete ours at start.
 - **Crashes:** a runtime trap, such as an index out of range, stops the whole server. Never use trapping operations on request data.
 
-**Blood version: 0.0.25.** It works here and Scarlit uses it. 0.0.26 came out on 2026-12-28 with many breaking changes. Look at it again before the release.
+**Blood version: 0.0.25.** It works here and Scarlit uses it. 0.0.26 came out on 2026-12-28 with many breaking changes, and one of
+them changes what a pattern means without an error. The first release stays on 0.0.25, which everything was tested with. Moving is a job of its own.
 
 ## 6. Design
 
@@ -188,6 +189,16 @@ mockingblood/
     saving.mjs       tries to damage a db.json: many writes, kills, locks, edits by others
     page.mjs         uses the data page in a real browser
     options.mjs      checks --delay, --read-only, --host and --allow-origin
+    npm.mjs          installs the npm package in a new folder and tries it
+  npm/               the npm package: package.json and run.mjs, which starts the right program
+  tools/
+    build-windows.ps1  the Windows build for the release
+    pack-npm.mjs     makes the npm package from the built programs
+    demo-video/      records docs/demo.mp4 and docs/demo.gif with the real program
+  docs/              the video
+  .github/workflows/
+    ci.yml           all checks, for each push
+    release.yml      builds and tests on Windows, Linux and macOS, and makes the files of a release
   examples/db.json
 ```
 
@@ -237,6 +248,28 @@ Limits found:
   The rules for it have tests, and `options.mjs` tries `--host` with another address of this computer.
 - Text is sorted like JavaScript does it in English for Latin letters. Other scripts go by character code.
 - With `--delay`, more than 190 requests at once wait in line. Changes are saved one after another, about 8 ms each.
+
+**Phase 5 is ready** (2026-12-29), but nothing is published yet. From an empty npm cache to the first answer takes about 1 second, and from
+the downloaded zip under half a second, without the time to download and to read.
+
+How a release is made:
+
+1. Set the version in `npm/package.json`, `app/package.blood` and `app/main.blood`. `pack-npm.mjs` stops if they differ.
+2. Publish a release on GitHub. `release.yml` builds and tests everything and attaches the files, which takes a few minutes.
+3. Download `mockingblood-<version>.tgz` from the release and run `npm publish` with it. The workflow does not do this, so it needs no npm password.
+
+Found while preparing it, and solved:
+
+- A normal Windows build needs `VCRUNTIME140.dll`, which a fresh Windows does not have. `build-windows.ps1` builds it in.
+- Blood uses instructions that processors from before about 2013 do not have. The release builds for Windows and Linux use `BLOOD_CPU=generic`.
+- On the page, columns changed their width while a number was being edited. They now stay as they are, and `page.mjs` checks it.
+
+Limits found:
+
+- macOS can only be tested by the workflow on GitHub, so not before the first push.
+- The programs are not signed. Windows and macOS may warn about them. Signing costs money each year.
+- Linux needs glibc 2.34 or newer, so Alpine does not work. There is no program for Linux on ARM or for Macs with an Intel processor.
+- Not tried on a processor from before 2013. The built programs were only searched for the newer instructions.
 
 As in IDEA.md, with these additions:
 
