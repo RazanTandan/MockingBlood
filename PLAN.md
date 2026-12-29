@@ -197,7 +197,7 @@ mockingblood/
     pack-npm.mjs     makes the npm package from the built programs
     make-logo.mjs    draws docs/logo.svg and the tab icon
     demo-video/      records docs/demo.mp4 and docs/demo.gif with the real program
-  docs/              the logo and the video
+  docs/              the logo, the video and the pictures for the README
   .github/workflows/
     ci.yml           all checks, for each push
     release.yml      builds and tests on Windows, Linux and macOS, and makes the files of a release
