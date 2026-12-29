@@ -5,22 +5,47 @@ const DEFAULT_PORT: u16 = 3000
 
 /// More workers than any browser asks for at once.
 const WORKERS: u64 = 64
+/// With --delay, every waiting request keeps a worker busy.
+const WORKERS_WITH_DELAY: u64 = 190
+const LONGEST_DELAY_MS: u64 = 30_000
+
 /// More requests than there can be connections, so that a burst of writes waits its turn and is not turned away.
 const WAITING_REQUESTS: u64 = 4096
 const LARGEST_REQUEST_BYTES: u64 = 1024 * 1024
 
-const USAGE: str = "Usage: mockingblood <file.json> [--port <number>]
+const USAGE: str = "Usage: mockingblood <file.json> [options]
 
 Serves the data in a JSON file as a REST API, with a page at / to see and edit it.
 
-  --port <number>   Port to serve on (3000 unless given)
-  --help            Show this message
-  --version         Show the version"
+  --port <number>          Port to serve on (3000 unless given)
+  --delay <milliseconds>   Wait before every answer, to try out slow connections
+  --read-only              Refuse every change
+  --no-browser             Do not open the page in the browser
+  --host <address>         Address to serve on. 0.0.0.0 lets phones and other computers
+                           on your network use the API (127.0.0.1 unless given)
+  --allow-origin <origin>  Let pages of this website use the API, such as
+                           https://example.com. Can be given more than once
+  --help                   Show this message
+  --version                Show the version"
+
+/// How to serve a file.
+@derive(Eq, Show)
+pub struct Options {
+    pub path: str
+    pub port: u16 = DEFAULT_PORT
+    /// An IPv4 address of this computer. 0.0.0.0 is all of them.
+    pub host: str = "127.0.0.1"
+    pub delay_ms: i64 = 0
+    pub read_only: bool = false
+    pub open_browser: bool = true
+    /// The websites that may use the API, in small letters.
+    pub origins: Vec<str> = []
+}
 
 /// What `mockingblood` was asked to do.
 @derive(Eq, Show)
 pub enum Command {
-    Serve { path: str, port: u16 }
+    Serve { options: Options }
     Help
     Version
 }
@@ -47,7 +72,8 @@ pub fn main() -> u8 {
                 std.sys.Stdio.write_out("mockingblood $VERSION\n") ?? ()
                 0
             }
-            .Serve { path, port } => {
+            .Serve { options } => {
+                let path = options.path.clone()
                 let first = load(path) catch {
                     LoadError { message, .. } => {
                         std.sys.Stdio.eprintln(message)
@@ -56,24 +82,26 @@ pub fn main() -> u8 {
                 }
                 // A link to the file must stay a link, so save the file it leads to.
                 let file = std.sys.Fs.resolve(path) ?? path
-                remove_leftovers(file)
-                provide { Store.InFile(file, first), Workers, http.SseHub.None } { serve(path, port) }
+                if !options.read_only { remove_leftovers(file) }
+                provide { Store.InFile(file, first), Workers(options), http.SseHub.None } { serve(options) }
             }
         }
     }
 }
 
 /// Serves until Ctrl+C.
-priv fn serve(path: str, port: u16) -> u8 needs { Store, http.WorkerHandler, http.SseHub, std.tasks.Tasks, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Stdio } {
-    let config = http.ServerConfig { port, config: http.Config { max_body: LARGEST_REQUEST_BYTES } }
+priv fn serve(options: Options) -> u8 needs { Store, std.sys.Process, std.sys.Env, http.WorkerHandler, http.SseHub, std.tasks.Tasks, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Stdio } {
+    let port = options.port
+    let addr = (std.sys.Ipv4Addr.parse(options.host) ?? std.sys.Ipv4Addr.from_bits(http.LOOPBACK)).bits()
+    let config = http.ServerConfig { addr, port, config: http.Config { max_body: LARGEST_REQUEST_BYTES } }
     let (server, handle) = http.BoundServer.bind(move config) catch {
         std.sys.IoError { .. } => {
-            std.sys.Stdio.eprintln(port_in_use_message(port))
+            std.sys.Stdio.eprintln(cannot_serve_message(options))
             return 1
         }
     }
     defer handle.release()
-    let workers = std.num.min(WORKERS, http.WorkerPool.max_workers())
+    let workers = std.num.min(if options.delay_ms > 0 { WORKERS_WITH_DELAY } else { WORKERS }, http.WorkerPool.max_workers())
     let pool = http.WorkerPool.new(http.WorkerConfig { workers, offload: http.OffloadOptions { max_in_flight: WAITING_REQUESTS } }) catch {
         http.WorkerLimitExceeded { .. } => {
             server.close()
@@ -82,17 +110,20 @@ priv fn serve(path: str, port: u16) -> u8 needs { Store, http.WorkerHandler, htt
         }
     }
     defer pool.release()
-    std.sys.Stdio.eprintln(started_message(path, port, Store.overview().resources))
+    std.sys.Stdio.eprintln(started_message(options, network_addresses(), Store.overview().resources))
+    let opener = browser_opener()
     let problem: str = scope {
         let working = fork { pool.run() }
+        let opening = fork { if options.open_browser { open_browser(opener, own_address(options)) } }
         let ended: str = try {
-            provide { http.WorkerLane.FromPool(pool), Routes, http.Ticker.None, http.PipeLane.None } { server.run()? }
+            provide { http.WorkerLane.FromPool(pool), Routes(options), http.Ticker.None, http.PipeLane.None } { server.run()? }
             ""
         } catch {
             std.sys.IoError { .. } => "The server stopped because of a network error."
             conflict => "Mockingblood's own routes conflict. This is a bug in Mockingblood: $conflict"
         }
         pool.close()
+        let _ = std.tasks.Task.join(move opening)
         let _ = std.tasks.Task.join(move working)
         ended
     }
@@ -101,31 +132,38 @@ priv fn serve(path: str, port: u16) -> u8 needs { Store, http.WorkerHandler, htt
     1
 }
 
-/// Reads `<file.json> [--port <number>]`.
+/// Reads the file and the options.
 pub fn parse_args(args: Vec<str>) -> Command fails { UsageError } {
     let path: Option<str> = .None
-    let port = DEFAULT_PORT
+    let options = Options { path: "" }
     let i: u64 = 0
     while i < args.len() {
-        let arg = args[i]
+        let arg = args[i].clone()
+        i = i + 1
         if arg == "--help" || arg == "-h" { return .Help }
         if arg == "--version" { return .Version }
-        if arg == "--port" || arg == "-p" {
-            i = i + 1
-            port = parse_port(args.get(i) ?? "")?
-        } else if arg.starts_with("--port=") {
-            port = parse_port(arg[7..arg.len()])?
-        } else if arg.starts_with("-") {
-            fail UsageError { message: "Unknown option: $arg" }
-        } else if path is .Some(_) {
-            fail UsageError { message: "Give one file. There is no use for: $arg" }
-        } else {
-            path = .Some(arg.clone())
+        if arg == "--read-only" { options.read_only = true; continue }
+        if arg == "--no-browser" { options.open_browser = false; continue }
+        if !arg.starts_with("-") {
+            if path is .Some(_) { fail UsageError { message: "Give one file. There is no use for: $arg" } }
+            path = .Some(arg)
+            continue
         }
-        i = i + 1
+        // Both `--port 4000` and `--port=4000`.
+        let end = arg.find("=") ?? arg.len()
+        let name = arg[0..end].clone()
+        let value = if end < arg.len() { arg[end + 1..arg.len()].clone() } else { args.get(i) ?? "" }
+        match name {
+            "--port" | "-p" => options.port = parse_port(value)?
+            "--delay" => options.delay_ms = parse_delay(value)?
+            "--host" => options.host = parse_host(value)?
+            "--allow-origin" => options.origins.push(parse_origin(value)?)
+            _ => fail UsageError { message: "Unknown option: $arg" }
+        }
+        if end == arg.len() { i = i + 1 }
     }
-    let .Some(file) = move path else { fail UsageError { message: "Give the JSON file to serve." } }
-    .Serve { path: file, port }
+    options.path = move path ?? fail UsageError { message: "Give the JSON file to serve." }
+    .Serve { options }
 }
 
 priv fn parse_port(text: str) -> u16 fails { UsageError } {
@@ -134,14 +172,83 @@ priv fn parse_port(text: str) -> u16 fails { UsageError } {
     port
 }
 
-pub fn started_message(path: str, port: u16, resources: Vec<Resource>) -> str {
-    let text = "Mockingblood is serving $path  (Ctrl+C stops it)\n\n  See and edit your data:  http://localhost:$port\n"
-    for resource in resources { text.push("\n  http://localhost:$port/${resource.name}") }
+priv fn parse_delay(text: str) -> i64 fails { UsageError } {
+    let delay = std.num.parse_u64(text) ?? LONGEST_DELAY_MS + 1
+    if delay > LONGEST_DELAY_MS { fail UsageError { message: "--delay needs a number of milliseconds from 0 to $LONGEST_DELAY_MS." } }
+    delay.to_i64()
+}
+
+priv fn parse_host(text: str) -> str fails { UsageError } {
+    if text == "localhost" { return "127.0.0.1" }
+    let address = std.sys.Ipv4Addr.parse(text) catch {
+        std.Malformed { .. } => fail UsageError { message: "--host needs an address in numbers: 0.0.0.0 to let your whole network use the API." }
+    }
+    address.text()
+}
+
+priv fn parse_origin(text: str) -> str fails { UsageError } {
+    let origin = std.text.lower(std.text.strip_suffix(text, "/") ?? text)
+    if !is_origin(origin) {
+        fail UsageError { message: "--allow-origin needs the start of an address, such as https://example.com, or null for pages opened as a file." }
+    }
+    origin
+}
+
+/// Where this computer finds the page.
+priv fn own_address(options: Options) -> str {
+    let name = if options.host == "127.0.0.1" || options.host == "0.0.0.0" { "localhost" } else { options.host }
+    "http://$name:${options.port}"
+}
+
+/// The addresses at which other computers find this one.
+priv fn network_addresses() -> Vec<str> needs { std.sys.Net } {
+    let found: Vec<str> = []
+    for address in std.sys.Net.local_addrs() ?? [] {
+        let text = address.text()
+        // 169.254 is what a network card without a network gives itself.
+        if !text.starts_with("127.") && !text.starts_with("169.254.") { found.push(text) }
+    }
+    found
+}
+
+pub fn started_message(options: Options, network: Vec<str>, resources: Vec<Resource>) -> str {
+    let own = own_address(options)
+    let see = if options.read_only { "See your data:" } else { "See and edit your data:" }
+    let text = "Mockingblood is serving ${options.path}  (Ctrl+C stops it)\n\n  $see  $own\n"
+    for resource in resources { text.push("\n  $own/${resource.name}") }
     if resources.is_empty() { text.push("\n  The file has no resources yet.") }
+    if options.delay_ms > 0 { text.push("\n\n  Every answer waits ${options.delay_ms} ms.") }
+    if !is_on_network(options) { return text }
+    let can = if options.read_only { "see" } else { "see and change" }
+    text.push("\n\n  Warning: everyone on your network can $can this data.\n  On a phone or another computer, use:")
+    if options.host != "0.0.0.0" { text.push(" $own"); return text }
+    for address in network { text.push("\n    http://$address:${options.port}") }
+    if network.is_empty() { text.push("\n    this computer's address in the network, which could not be found") }
     text
 }
 
-pub fn port_in_use_message(port: u16) -> str {
+pub fn cannot_serve_message(options: Options) -> str {
+    let port = options.port
     let other = if port == 65535 { port - 1 } else { port + 1 }
-    "Could not serve on port $port. Is another program using it, such as another mockingblood? Try --port $other."
+    let text = "Could not serve on port $port. Is another program using it, such as another mockingblood? Try --port $other."
+    if options.host == "127.0.0.1" || options.host == "0.0.0.0" { text } else { "$text\nOr is ${options.host} not an address of this computer? Try --host 0.0.0.0." }
+}
+
+/// The program that opens an address in the default browser.
+priv fn browser_opener() -> str needs { std.sys.Env } {
+    match std.os.target() {
+        // By its full path, because Windows would first look for a program with this name in the current folder.
+        .Windows => "${std.sys.Env.var("SystemRoot") ?? "C:\\Windows"}\\explorer.exe"
+        .MacOs => "open"
+        _ => "xdg-open"
+    }
+}
+
+/// Opens `url` in the browser. If that fails, the address in the terminal is enough.
+priv fn open_browser(opener: str, url: str) needs { std.sys.Process } {
+    let command = std.sys.command(opener)
+    command.args = [url.clone()]
+    command.timeout_ns = 10_000_000_000
+    // explorer.exe reports a mistake even when it opened the page, so the result says nothing.
+    let _ = std.sys.Process.run_status(command) catch { std.sys.IoError { .. } => return }
 }

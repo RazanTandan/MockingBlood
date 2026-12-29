@@ -23,20 +23,20 @@ priv fn mistake_in(text: str) -> Option<Mistake> needs { std.sys.Random } {
 test "a list, a row and an object are found" {
     provide { std.sys.Random.Live } {
         let data = parse_data(SHOP)?
-        assert find(data, "/products") is .Json { .. }
-        assert find(data, "/products/1") == Found.Json { text: "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 5.50\n}" }
-        assert find(data, "/profile") == Found.Json { text: "{\n  \"name\": \"My shop\",\n  \"list\": []\n}" }
+        assert find(data, "/products", no_query()) is .Json { .. }
+        assert find(data, "/products/1", no_query()) == Found.Json { text: "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 5.50\n}" }
+        assert find(data, "/profile", no_query()) == Found.Json { text: "{\n  \"name\": \"My shop\",\n  \"list\": []\n}" }
     }
 }
 
 test "other values are found" {
     provide { std.sys.Random.Live } {
         let data = parse_data(SHOP)?
-        assert find(data, "/version") == Found.Json { text: "3" }
-        assert find(data, "/nothing") == Found.Json { text: "null" }
-        assert find(data, "/motto") == Found.Text { text: "hello" }
-        assert find(data, "/plain") == Found.Json { text: "[\n  1,\n  \"two\",\n  null\n]" }
-        assert find(data, "/plain/1") == Found.Missing
+        assert find(data, "/version", no_query()) == Found.Json { text: "3" }
+        assert find(data, "/nothing", no_query()) == Found.Json { text: "null" }
+        assert find(data, "/motto", no_query()) == Found.Text { text: "hello" }
+        assert find(data, "/plain", no_query()) == Found.Json { text: "[\n  1,\n  \"two\",\n  null\n]" }
+        assert find(data, "/plain/1", no_query()) == Found.Missing
     }
 }
 
@@ -44,7 +44,7 @@ test "what is not there is missing" {
     provide { std.sys.Random.Live } {
         let data = parse_data(SHOP)?
         for path in ["/", "/nope", "/nope/1", "/products/99", "/products/1/name", "/profile/name", "/Products", "//products", "/products//1", "/__proto__", "/constructor", "/$$schema"] {
-            assert find(data, path) == Found.Missing
+            assert find(data, path, no_query()) == Found.Missing
         }
     }
 }
@@ -52,7 +52,7 @@ test "what is not there is missing" {
 test "number IDs become text and big numbers stay exact" {
     provide { std.sys.Random.Live } {
         let data = parse_data(SHOP)?
-        let .Json { text } = find(data, "/products/2") else { assert false; return }
+        let .Json { text } = find(data, "/products/2", no_query()) else { assert false; return }
         assert text.contains("\"id\": \"2\"")
         assert text.contains("12345678901234567890")
     }
@@ -66,20 +66,20 @@ test "a row without an ID gets one that finds it" {
         let second = rows.at(1)?.get("id")?.as_str() ?? ""
         assert first.len() == 11
         assert first != second
-        assert find(data, "/a/$first") is .Json { .. }
+        assert find(data, "/a/$first", no_query()) is .Json { .. }
     }
 }
 
 test "addresses are decoded" {
     provide { std.sys.Random.Live } {
         let data = parse_data(SHOP)?
-        assert find(data, "/products/%31") is .Json { .. }
-        assert find(data, "/products/") is .Json { .. }
-        assert find(data, "/caf%C3%A9%20menu/a%2Fb") is .Json { .. }
-        assert find(data, "/caf%C3%A9%20menu/a%20b") is .Json { .. }
-        assert find(data, "/caf%C3%A9%20menu/a+b") == Found.Missing
-        assert find(data, "/products/%ZZ") == Found.BadAddress
-        assert find(data, "/products/%FF") == Found.BadAddress
+        assert find(data, "/products/%31", no_query()) is .Json { .. }
+        assert find(data, "/products/", no_query()) is .Json { .. }
+        assert find(data, "/caf%C3%A9%20menu/a%2Fb", no_query()) is .Json { .. }
+        assert find(data, "/caf%C3%A9%20menu/a%20b", no_query()) is .Json { .. }
+        assert find(data, "/caf%C3%A9%20menu/a+b", no_query()) == Found.Missing
+        assert find(data, "/products/%ZZ", no_query()) == Found.BadAddress
+        assert find(data, "/products/%FF", no_query()) == Found.BadAddress
     }
 }
 

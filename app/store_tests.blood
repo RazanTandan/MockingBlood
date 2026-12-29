@@ -40,7 +40,7 @@ priv fn set_n(n: str) -> Saved needs { Store } { Store.change(.Merge, "/a/1", pa
 
 /// Whether the file is as it was, with nothing left beside it, and the data still has the old value.
 priv fn nothing_changed() -> bool needs { std.sys.Fs, Store } fails { std.sys.IoError, std.Malformed } {
-    std.sys.Fs.read_text("db.json")? == SHOES && std.sys.Fs.list(".")?.len() == 1 && Store.find("/a/1") == Found.Json { text: "{\n  \"id\": \"1\",\n  \"n\": 1\n}" }
+    std.sys.Fs.read_text("db.json")? == SHOES && std.sys.Fs.list(".")?.len() == 1 && Store.find("/a/1", no_query()) == Found.Json { text: "{\n  \"id\": \"1\",\n  \"n\": 1\n}" }
 }
 
 /// A disk that gives every write the same time.
@@ -58,7 +58,7 @@ test "an edit is seen even if the time and the length stay the same" {
         provide { SameTime, Store.InFile("db.json", not_loaded()) } {
             assert set_n("2") is .Done { .. }
             std.sys.write_text("db.json", SHOES.replace("\"n\"", "\"m\""))?
-            assert Store.find("/a/1") == Found.Json { text: "{\n  \"id\": \"1\",\n  \"m\": 1\n}" }
+            assert Store.find("/a/1", no_query()) == Found.Json { text: "{\n  \"id\": \"1\",\n  \"m\": 1\n}" }
             std.sys.write_text("db.json", SHOES.replace("\"n\"", "\"k\""))?
             assert set_n("2") is .Done { .. }
             assert std.sys.Fs.read_text("db.json")? == SHOES.replace("\"n\": 1", "\"k\": 1, \"n\": 2")
@@ -98,7 +98,7 @@ test "a change is saved" {
         assert set_n("2.50") is .Done { .. }
         // The invisible mark stays.
         assert std.sys.Fs.read_text("db.json")? == "\u{feff}${SHOES.replace("\"n\": 1", "\"n\": 2.50")}"
-        assert Store.find("/a/1") == Found.Json { text: "{\n  \"id\": \"1\",\n  \"n\": 2.50\n}" }
+        assert Store.find("/a/1", no_query()) == Found.Json { text: "{\n  \"id\": \"1\",\n  \"n\": 2.50\n}" }
         assert std.sys.Fs.list(".")?.len() == 1
     }
 }
@@ -141,7 +141,7 @@ test "a file with a mistake is never overwritten" {
         let broken = "{\n  \"a\": [,]\n}"
         std.sys.write_text("db.json", broken)?
         // The last good data is still served.
-        assert Store.find("/a/1") is .Json { .. }
+        assert Store.find("/a/1", no_query()) is .Json { .. }
         let .Refused { status, message } = set_n("3") else { assert false; return }
         assert status == 503
         assert message.contains("Nothing was changed") && message.contains("line 2, column 9")
@@ -154,9 +154,9 @@ test "a file with a mistake is never overwritten" {
 test "a file that is gone is not made again" {
     provide { InMemory, Store.InFile("db.json", not_loaded()) } {
         std.sys.write_text("db.json", SHOES)?
-        assert Store.find("/a/1") is .Json { .. }
+        assert Store.find("/a/1", no_query()) is .Json { .. }
         std.sys.Fs.remove("db.json")?
-        assert Store.find("/a/1") is .Json { .. }
+        assert Store.find("/a/1", no_query()) is .Json { .. }
         assert set_n("2") is .Refused { status: 503, .. }
         assert !std.sys.Fs.exists("db.json")?
         std.sys.write_text("db.json", SHOES)?

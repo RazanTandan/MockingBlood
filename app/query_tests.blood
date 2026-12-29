@@ -1,0 +1,114 @@
+namespace mockingblood
+
+const ROWS: str = r#"[
+  { "id": "1", "name": "apple", "n": 5, "s": "5", "flag": true, "note": null, "maker": { "name": "sam" }, "tags": ["a", "b"], "first_name": "Ann", "checked_in": true },
+  { "id": "2", "name": "Banana", "n": 10, "s": "10", "flag": false, "note": "text", "maker": { "name": "kim" } },
+  { "id": "10", "name": "Äpfel", "n": -1.5, "s": "abc", "maker": null },
+  { "id": "9", "name": "APPLE pie", "n": "7", "s": "", "maker": "sam" },
+  { "id": "b", "name": "zebra", "note": "null" }
+]"#
+
+/// The IDs of the rows that a query gives, as in `1,2`.
+priv fn ids(raw: str) -> str fails { BadQuery, std.json.Bad } { ids_in(ROWS, raw)? }
+
+priv fn ids_in(rows: str, raw: str) -> str fails { BadQuery, std.json.Bad } {
+    let answer = select_from(rows, raw)?
+    let list: Vec<str> = []
+    let i: u64 = 0
+    while answer.at_view(i) is .Some(row) {
+        if row.get_view("id") is .Some(id) { list.push(id.as_str() ?? "?") }
+        i = i + 1
+    }
+    std.text.join(list, ",")
+}
+
+priv fn select_from(rows: str, raw: str) -> std.json.Value fails { BadQuery, std.json.Bad } {
+    let std.json.Value.List { items } = std.json.Value.parse(rows)? else { return .Null }
+    select(items, parse_query(raw)?)
+}
+
+priv fn refusal_of(raw: str) -> str {
+    let _ = parse_query(raw) catch { BadQuery { message } => return message.clone() }
+    ""
+}
+
+test "filters compare numbers and text" {
+    for (raw, wanted) in [
+        ("n:gt=4", "1,2,9"), ("n:gte=5", "1,2,9"), ("n:lt=5", "10"), ("n:lte=5", "1,10"), ("n=5", "1"), ("n:eq=5.0", "1"), ("n=0x5", "1"), ("n=+5", "1")
+        ("n:ne=5", "2,10,9"), ("n:gt=4&n:lt=6", "1"), ("n=7", ""), ("s=5", ""), ("s=abc", "10"), ("s=", "9"), ("s:gt=4", "1,2"), ("s:in=5,%20abc", "10"), ("n:lt=Infinity", "1,2,10,9"), ("name:gt=b", "10,b"), ("name=Apple", "")
+    ] { assert ids(raw)? == wanted }
+}
+
+test "true, false and null are not text" {
+    for (raw, wanted) in [("flag=true", "1"), ("flag:ne=true", "2"), ("note=null", "1"), ("note:in=null,text", "1,2"), ("flag=1", ""), ("maker=null", "10")] { assert ids(raw)? == wanted }
+}
+
+test "text is searched without regard to upper and lower case" {
+    for (raw, wanted) in [
+        ("name:contains=APP", "1,9"), ("name:startsWith=%C3%A4", "10"), ("name:endsWith=E", "1,9"), ("name:contains=", "1,2,10,9,b"), ("n:contains=5", ""), ("id:contains=1", "1,10")
+    ] { assert ids(raw)? == wanted }
+}
+
+test "IDs are compared as text, even if they look like numbers" {
+    for (raw, wanted) in [("id=1", "1"), ("id:in=1,%209,b", "1,9,b"), ("id:ne=1", "2,10,9,b"), ("id:eq=01", ""), ("id:gt=5", "10,9")] { assert ids(raw)? == wanted }
+}
+
+test "nested fields are written with dots, and a missing one never fits" {
+    for (raw, wanted) in [("maker.name=sam", "1"), ("maker.name:ne=sam", "2"), ("gone.name:ne=1", ""), ("gone:ne=1", ""), ("__proto__.x=1", ""), ("tags.0=a", "")] { assert ids(raw)? == wanted }
+    assert refusal_of("maker[name]=sam").contains("maker.name")
+}
+
+test "names with an underline, old operators and unknown ones" {
+    for (raw, wanted) in [
+        ("n_gte=5", "1,2,9"), ("first_name=Ann", "1"), ("first_name_eq=Ann", "1"), ("checked_in:eq=true", "1"), ("n:nope=5", "1,2,10,9,b"), ("n%3Agt=6", "2,9")
+        ("n:gt=4&n:gt=6", "2,9"), ("n=5&n:eq=10", "2"), ("_limit=2", ""), ("=5", ""), ("n:=5", ""), ("n", ""), ("&&n=5&", "1"), ("name=%ZZ", ""), ("name=APPLE+pie", "9"), ("", "1,2,10,9,b")
+    ] { assert ids(raw)? == wanted }
+}
+
+test "rows are sorted by numbers, text and several fields" {
+    for (raw, wanted) in [
+        // `"7"` counts as a number here, because the others are.
+        ("_sort=n", "10,1,9,2,b"), ("_sort=-n", "b,2,9,1,10")
+        ("_sort=name", "10,1,9,2,b"), ("_sort=s", "2,1,10,9,b"), ("_sort=flag", "1,2,10,9,b"), ("_sort=maker.name", "2,1,10,9,b"), ("_sort=tags.0", "1,2,10,9,b")
+        ("_sort=gone", "1,2,10,9,b"), ("_sort=flag,-id", "1,2,b,9,10"), ("_sort=,n,", "10,1,9,2,b"), ("_sort=n&_sort=-id", "10,1,9,2,b"), ("_sort=n&n:gt=5", "9,2")
+    ] { assert ids(raw)? == wanted }
+}
+
+test "text is sorted the way people expect" {
+    let sorted = "_x -x .x 1 10 2 a A á ä Ä a-b ab æ af b e é É f ñ o ö ø ß st z Z þ я 日"
+    let names: Vec<str> = sorted.split(" ")
+    let rows: Vec<std.json.Value> = []
+    for i in 0..names.len() {
+        let row = std.json.object()
+        row.push("id", .Str { value: names[names.len() - 1 - i].clone() })
+        rows.push(row.finish())
+    }
+    let answer = std.json.Value.List { items: move rows.items }.encode()
+    assert ids_in(answer, "_sort=id")? == std.text.join(names, ",")
+}
+
+test "pages say where they are" {
+    for (raw, wanted) in [
+        ("_page=1&_per_page=2", r#"{"first":1,"prev":null,"next":2,"last":3,"pages":3,"items":5"#)
+        ("_page=2&_per_page=2", r#"{"first":1,"prev":1,"next":3,"last":3,"pages":3,"items":5"#)
+        ("_page=9&_per_page=2", r#"{"first":1,"prev":2,"next":null,"last":3,"pages":3,"items":5"#)
+        ("_page=-1", r#"{"first":1,"prev":null,"next":null,"last":1,"pages":1,"items":5"#)
+        ("_page=1&gone=1", r#"{"first":1,"prev":null,"next":null,"last":1,"pages":1,"items":0,"data":[]}"#)
+        ("_page=99999999999999999999&_per_page=99999999999999999999", r#"{"first":1,"prev":null,"next":null,"last":1,"pages":1,"items":5"#)
+    ] { assert select_from(ROWS, raw)?.encode().starts_with(wanted) }
+    let last = select_from(ROWS, "_page=2.9&_per_page=2&_sort=-id")?.get("data")?
+    assert last.len() == 2 && last.at(0)?.get("id")?.as_str() == .Some("2")
+    assert ids("_page=abc")? == "1,2,10,9,b"
+    assert ids("_per_page=2")? == "1,2,10,9,b"
+}
+
+test "what is not supported is an error, not a wrong answer" {
+    for raw in ["_embed=comments", "_where=%7B%7D", "_dependent=x"] {
+        assert refusal_of(raw).contains("does not support")
+    }
+}
+
+test "lists of plain values have no fields" {
+    assert select_from("[1, \"two\", null]", "x=1")?.encode() == "[]"
+    assert select_from("[2, 1]", "_sort=x")?.encode() == "[2,1]"
+}

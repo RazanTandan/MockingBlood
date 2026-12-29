@@ -2,6 +2,42 @@ namespace mockingblood
 
 // Who may use the API: programs and pages on this computer. Any website you visit can make your
 // browser send requests to this computer, so without these checks it could read or change your data.
+// `--host` and `--allow-origin` let others in.
+
+/// Whether to answer a request for this `Host`.
+pub fn is_allowed_host(host: str, options: Options) -> bool {
+    is_local_host(host) || (is_on_network(options) && is_number_address(host_name(host)))
+}
+
+/// Whether a page at `origin` may use the API. `host` is what the request was addressed to.
+pub fn is_allowed_origin(origin: str, host: str, options: Options) -> bool {
+    if is_local_origin(origin) || options.origins.contains(std.text.lower(origin)) { return true }
+    // A page that a phone opened from this computer, on any port. A website cannot have the same address:
+    // only names can be pointed somewhere else.
+    let name = host_name(host)
+    is_on_network(options) && is_number_address(name) && host_name(host_of(origin)) == name
+}
+
+/// Whether other computers can reach the API.
+pub fn is_on_network(options: Options) -> bool { !options.host.starts_with("127.") }
+
+/// Whether `text` can be given to `--allow-origin`: `null`, or an address with nothing after the port.
+pub fn is_origin(text: str) -> bool {
+    let host = host_of(text)
+    let odd = std.text.find_byte_from(host, 0, { c => !std.text.is_ascii_alnum(c) && c != '.' && c != '-' && c != ':' && c != '[' && c != ']' })
+    text == "null" || !host_name(host).is_empty() && odd is .None
+}
+
+priv fn is_number_address(name: str) -> bool {
+    let _ = std.sys.Ipv4Addr.parse(name) catch { std.Malformed { .. } => return false }
+    true
+}
+
+/// `localhost:5173` from `http://localhost:5173`.
+priv fn host_of(origin: str) -> str {
+    let lower = std.text.lower(origin)
+    std.text.strip_prefix(lower, "http://") ?? (std.text.strip_prefix(lower, "https://") ?? "")
+}
 
 /// Whether a request was addressed to this computer, on any port. This stops a website from
 /// reaching the API through a domain name of its own that points at 127.0.0.1 (DNS rebinding).
@@ -13,12 +49,12 @@ pub fn is_local_host(host: str) -> bool {
 
 /// Whether the page that sent a request is on this computer, on any port.
 pub fn is_local_origin(origin: str) -> bool {
-    let host = std.text.strip_prefix(origin, "http://") ?? (std.text.strip_prefix(origin, "https://") ?? "")
-    is_this_computer(host_name(host))
+    is_this_computer(host_name(host_of(origin)))
 }
 
 priv fn is_this_computer(name: str) -> bool {
-    name == "localhost" || name == "127.0.0.1" || name == "[::1]"
+    // All addresses that start with 127 are this computer.
+    name == "localhost" || name == "[::1]" || (name.starts_with("127.") && is_number_address(name))
 }
 
 /// `localhost` from `localhost:3000`. Empty when the port is not a number.

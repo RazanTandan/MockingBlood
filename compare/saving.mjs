@@ -20,7 +20,7 @@ const running = new Set()
 const checker = say => (what, right, more = '') => { if (!right) failed++; say(`${right ? 'ok    ' : 'WRONG '} ${what}${more === '' ? '' : `: ${more}`}`) }
 
 async function start(file) {
-  const child = spawn(program, [file, '--port', String(++port)], { stdio: ['ignore', 'ignore', 'pipe'] })
+  const child = spawn(program, [file, '--port', String(++port), '--no-browser'], { stdio: ['ignore', 'ignore', 'pipe'] })
   running.add(child)
   const server = { url: `http://localhost:${port}`, log: '', child }
   child.stderr.on('data', part => { server.log += part })

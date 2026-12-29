@@ -6,6 +6,7 @@ pub const PAGE_SCRIPT: str = r#"'use strict'
 
 const STATE = '/__mockingblood/state'
 const ROWS_ON_A_PAGE = 100
+const READ_ONLY = 'Mockingblood was started with --read-only, so nothing can be changed.'
 const $ = id => document.getElementById(id)
 
 /** Makes an element. Text among the children stays text. */
@@ -83,7 +84,8 @@ function inputFor(kind, value) {
 async function send(method, address, body) {
   let answer
   try {
-    answer = await fetch(address, { method, body, headers: body === undefined ? {} : { 'Content-Type': 'application/json' } })
+    // The header says that this is the page itself, which does not have to wait for --delay.
+    answer = await fetch(address, { method, body, headers: { 'X-Mockingblood-Page': '1', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) } })
   } catch {
     throw new Error('Mockingblood did not answer. Is it still running?')
   }
@@ -106,7 +108,7 @@ const addressOf = (...names) => '/' + names.map(encodeURIComponent).join('/')
 
 let state = null       // what the server said last
 let data = null        // the value of the shown resource
-let shown = null       // the name and version that `data` is from
+let shown = null       // the name and version that `data` is from. Without a version, it is drawn again
 let page = 0
 let drawn = { of: null, page: 0, columns: '', rows: new Map() }
 let editing = null     // the cell that is being edited
@@ -134,8 +136,9 @@ async function ask() {
   try {
     const next = JSON.parse(await send('GET', STATE))
     const changed = !state || next.version !== state.version || next.problem !== state.problem || next.path !== state.path
+    if (shown && next.readOnly !== state.readOnly) shown.version = null
     state = next
-    live('Live', '')
+    live(state.readOnly ? 'Live, read-only' : 'Live', '')
     if (changed) drawAround()
     await showResource()
   } catch (error) {
@@ -198,13 +201,13 @@ function draw(resource, why) {
   $('name').textContent = resource.name
   $('address').textContent = why ? '' : location.origin + addressOf(resource.name)
   $('copy-address').hidden = Boolean(why)
-  $('add').hidden = Boolean(why) || resource.kind !== 'list'
-  $('edit').hidden = Boolean(why) || resource.kind !== 'object'
+  $('add').hidden = state.readOnly || Boolean(why) || resource.kind !== 'list'
+  $('edit').hidden = state.readOnly || Boolean(why) || resource.kind !== 'object'
   $('pages').hidden = true
   if (why) { note(why); drawTable(resource.name, [], []); return }
   if (resource.kind === 'list') return drawList(resource)
   if (resource.kind === 'object') {
-    note(Object.keys(data).length ? '' : 'This object is empty. Choose Edit to add fields.')
+    note(Object.keys(data).length ? '' : state.readOnly ? 'This object is empty.' : 'This object is empty. Choose Edit to add fields.')
     const rows = Object.entries(data).map(([field, value]) => ({
       key: field,
       cells: [{ value: field, isKey: true }, { value, kind: kindOf(value), save: value => patch(addressOf(resource.name), field, value) }],
@@ -237,7 +240,7 @@ function drawList(resource) {
   page = Math.min(page, Math.max(0, Math.ceil(rows.length / ROWS_ON_A_PAGE) - 1))
   const from = page * ROWS_ON_A_PAGE
   const part = rows.slice(from, from + ROWS_ON_A_PAGE)
-  note(rows.length ? '' : 'No rows yet. Choose Add row, or send a POST request.')
+  note(rows.length ? '' : state.readOnly ? 'No rows yet.' : 'No rows yet. Choose Add row, or send a POST request.')
   $('pages').hidden = rows.length <= ROWS_ON_A_PAGE
   $('range').textContent = `Rows ${(from + 1).toLocaleString('en')} to ${(from + part.length).toLocaleString('en')} of ${rows.length.toLocaleString('en')}`
   $('previous').disabled = page === 0
@@ -260,13 +263,15 @@ const patch = (address, field, value) => send('PATCH', address, write({ [field]:
 
 /** Brings the table up to date. Cells that stay the same are left alone, so that a click or an open input is never lost. */
 function drawTable(of, columns, rows) {
+  const isList = rows.some(row => row.edit)
+  if (state.readOnly) rows = rows.map(({ key, cells }) => ({ key, cells: cells.map(({ save, why, ...cell }) => ({ ...cell, why: READ_ONLY })) }))
   const head = $('table').tHead, body = $('table').tBodies[0]
   const tools = rows.some(row => row.edit)
-  const same = drawn.of === of && drawn.columns === JSON.stringify([columns, tools])
+  const same = drawn.of === of && drawn.columns === JSON.stringify([columns, tools, state.readOnly])
   // Other columns mean a new table. Wait with that until the open input is closed.
-  if (!same && editing && drawn.of === of) { shown = null; return }
+  if (!same && editing && drawn.of === of) { shown.version = null; return }
   $('scroll').classList.toggle('empty', columns.length === 0)
-  $('table').classList.toggle('list', tools)
+  $('table').classList.toggle('list', isList)
   if (!same) {
     editing = null
     head.replaceChildren(...columns.length ? [make('tr', {}, ...columns.map(([name, kind]) => make('th', { scope: 'col', className: kind === 'number' ? 'number' : '' }, name)), ...(tools ? [make('th', { ariaLabel: 'Actions' })] : []))] : [])
@@ -297,7 +302,7 @@ function drawTable(of, columns, rows) {
     if (body.rows[at] !== entry.line) body.insertBefore(entry.line, body.rows[at] ?? null)
   })
   if (editing && !editing.box.isConnected) editing = null
-  drawn = { of, page, columns: JSON.stringify([columns, tools]), rows: next }
+  drawn = { of, page, columns: JSON.stringify([columns, tools, state.readOnly]), rows: next }
 }
 
 /** What a cell shows while it is not being edited. */
@@ -335,6 +340,8 @@ function editCell(entry, i, kind) {
     done = true
     if (editing === mine) editing = null
     box.classList.remove('editing')
+    // By now, the user may have gone on to something else.
+    focus &&= box.contains(document.activeElement)
     entry.texts[i] = entry.cells[i].value === undefined ? '' : write(entry.cells[i].value)
     box.replaceChildren(face(entry, i))
     if (focus) box.firstChild.focus()
@@ -441,9 +448,10 @@ function openForm({ title, about, fields, adding, hasId, save, danger }) {
     $('save').disabled = true
     try {
       await save(found)
+      // Before the form closes, so that the next one never starts with old values.
+      await refresh()
       $('dialog').close()
       hideReport()
-      await refresh()
     } catch (error) {
       $('dialog-error').textContent = error.message
     } finally { $('save').disabled = false }
@@ -455,14 +463,15 @@ function openForm({ title, about, fields, adding, hasId, save, danger }) {
 
 const fieldsOf = object => Object.entries(object).map(([field, value]) => [field.slice(1), kindOf(value), value])
 
-/** Sends only what changed. If a field was removed, the whole object has to be sent, in the order it had. */
+/** Sends only what changed. */
 async function saveObject(address, before, found) {
   const after = new Map(found)
-  if (Object.keys(before).some(field => !after.has(field))) {
-    const kept = Object.keys(before).filter(field => after.has(field)).map(field => [field, after.get(field)])
-    return send('PUT', address, write(Object.fromEntries([...kept, ...found])))
-  }
   const changed = found.filter(([field, value]) => !Object.hasOwn(before, field) || write(before[field]) !== write(value))
+  if (Object.keys(before).some(field => !after.has(field))) {
+    // To remove a field, the whole object has to be sent. Take it as it is now, because the app may have changed it.
+    const now = Object.entries(read(await send('GET', address))).filter(([field]) => after.has(field) || !Object.hasOwn(before, field))
+    return send('PUT', address, write(Object.fromEntries([...now, ...changed])))
+  }
   if (changed.length) await send('PATCH', address, write(Object.fromEntries(changed)))
 }
 

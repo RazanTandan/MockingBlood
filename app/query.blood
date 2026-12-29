@@ -1,0 +1,574 @@
+namespace mockingblood
+
+// What comes after the `?` in an address: filters, sorting and pages. Works on rows only, never on the file.
+// Text is compared the way JavaScript does it, because that is what json-server's answers show.
+
+/// How a filter compares, as in `price:gt=40`.
+@derive(Eq, Show, Copy)
+pub enum Operator { Equal, NotEqual, Greater, GreaterOrEqual, Less, LessOrEqual, In, Contains, StartsWith, EndsWith }
+
+@derive(Eq, Show)
+pub struct Filter {
+    /// `maker.name` is two names.
+    pub field: Vec<str>
+    pub operator: Operator
+    pub text: str
+}
+
+@derive(Eq, Show)
+pub struct SortBy {
+    pub field: Vec<str>
+    pub descending: bool
+}
+
+@derive(Eq, Show)
+pub struct Query {
+    pub filters: Vec<Filter>
+    pub sort: Vec<SortBy>
+    /// Counts from 1. Without it, the answer is a plain list.
+    pub page: Option<u64>
+    pub per_page: u64
+}
+
+@derive(Eq, Show)
+pub struct BadQuery { pub message: str }
+
+const DEFAULT_PER_PAGE: u64 = 10
+
+pub fn no_query() -> Query { Query { filters: [], sort: [], page: .None, per_page: DEFAULT_PER_PAGE } }
+
+/// Reads what comes after the `?`, as it was sent.
+pub fn parse_query(raw: str) -> Query fails { BadQuery } {
+    let query = no_query()
+    let sorted = false
+    let paged = false
+    let sized = false
+    for part in raw.split("&") {
+        if part.is_empty() { continue }
+        let end = part.find("=") ?? part.len()
+        let name = decoded(part[0..end])
+        let text = if end < part.len() { decoded(part[end + 1..part.len()]) } else { "" }
+        match name {
+            // The first one counts, as in json-server.
+            "_sort" => { if !sorted { query.sort = parse_sort(text) }; sorted = true }
+            "_page" => { if !paged { query.page = leading_number(text) }; paged = true }
+            "_per_page" => {
+                if !sized { query.per_page = std.num.max(leading_number(text) ?? DEFAULT_PER_PAGE, 1) }
+                sized = true
+            }
+            // Ignoring these would answer with the wrong data, and nobody would know why.
+            "_embed" | "_where" | "_dependent" => fail BadQuery { message: "Mockingblood does not support $name yet" }
+            _ => add_filter(mut query.filters, name, text)?
+        }
+    }
+    query
+}
+
+/// For the same field and operator, the last filter counts.
+priv fn add_filter(mut filters: Vec<Filter>, name: str, text: str) fails { BadQuery } {
+    let (field, operator) = field_and_operator(name) catch { std.NotFound { .. } => return }
+    if field.contains("[") && !field.ends_with("[]") {
+        fail BadQuery { message: "Write a nested field with a dot, such as maker.name, instead of $field" }
+    }
+    let filter = Filter { field: field.split("."), operator, text: text.clone() }
+    for i in 0..filters.len() {
+        if filters[i].field == filter.field && filters[i].operator == operator {
+            filters[i] = filter
+            return
+        }
+    }
+    filters.push(filter)
+}
+
+/// `price` and Greater from `price:gt`, or from `price_gt`, which older versions of json-server used.
+/// Not found means an operator that does not exist. json-server ignores such a filter.
+priv fn field_and_operator(name: str) -> (str, Operator) fails { std.NotFound } {
+    let colon = name.rfind(":") ?? name.len()
+    if colon + 1 < name.len() {
+        return (name[0..colon].clone(), operator_named(name[colon + 1..name.len()])?)
+    }
+    let line = name.rfind("_") ?? return (name.clone(), .Equal)
+    let word = name[line + 1..name.len()]
+    // These two never had an old way of writing.
+    if word == "startsWith" || word == "endsWith" { return (name.clone(), .Equal) }
+    let operator = operator_named(word) ?? return (name.clone(), .Equal)
+    (name[0..line].clone(), operator)
+}
+
+priv fn operator_named(word: str) -> Operator fails { std.NotFound } {
+    match word {
+        "eq" => .Equal
+        "ne" => .NotEqual
+        "gt" => .Greater
+        "gte" => .GreaterOrEqual
+        "lt" => .Less
+        "lte" => .LessOrEqual
+        "in" => .In
+        "contains" => .Contains
+        "startsWith" => .StartsWith
+        "endsWith" => .EndsWith
+        _ => fail std.NotFound {}
+    }
+}
+
+priv fn parse_sort(text: str) -> Vec<SortBy> {
+    let list: Vec<SortBy> = []
+    for part in text.split(",") {
+        if part.is_empty() { continue }
+        let descending = part.starts_with("-")
+        list.push(SortBy { field: (if descending { part[1..part.len()].clone() } else { part.clone() }).split("."), descending })
+    }
+    list
+}
+
+/// `a+b%20c` as `a b c`. What is not a proper percent code stays as it is.
+priv fn decoded(text: str) -> str {
+    let bytes = std.bytes.of_str(text)
+    let plain: Vec<u8> = []
+    let i: u64 = 0
+    while i < bytes.len() {
+        let byte = bytes[i]
+        i = i + 1
+        if byte == '%' && i + 1 < bytes.len() && hex_digit(bytes[i]) is .Some(high) && hex_digit(bytes[i + 1]) is .Some(low) {
+            plain.push(high * 16 + low)
+            i = i + 2
+        } else {
+            plain.push(if byte == '+' { ' ' } else { byte })
+        }
+    }
+    std.text.from_utf8_lossy(plain)
+}
+
+priv fn hex_digit(byte: u8) -> Option<u8> {
+    if byte >= '0' && byte <= '9' { return .Some(byte - '0') }
+    if byte >= 'a' && byte <= 'f' { return .Some(byte - 'a' + 10) }
+    if byte >= 'A' && byte <= 'F' { return .Some(byte - 'A' + 10) }
+    .None
+}
+
+/// The whole number at the start of a text, so 2 from `2.9` and from `2abc`. A negative one counts as 0.
+priv fn leading_number(text: str) -> Option<u64> {
+    let trimmed = std.text.trim(text)
+    let negative = trimmed.starts_with("-")
+    let digits = if negative || trimmed.starts_with("+") { trimmed[1..trimmed.len()].clone() } else { trimmed }
+    let end = std.text.find_byte_from(digits, 0, { c => !std.text.is_ascii_digit(c) }) ?? digits.len()
+    if end == 0 { return .None }
+    if negative { return .Some(0) }
+    // More digits than fit is simply a very high number.
+    .Some(std.num.parse_u64(digits[0..end]) ?? 9_000_000_000_000_000)
+}
+
+/// The rows that `query` asks for, as JSON: a list, or an object with one page of it.
+pub fn select(rows: buf<std.json.Value>, query: Query) -> std.json.Value {
+    let checks: Vec<Check> = []
+    for filter in query.filters { checks.push(check_for(filter)) }
+    let kept: Vec<u64> = []
+    for i in 0..rows.len() {
+        let fits = for check in checks { if !passes(rows[i], check) { break false } } else { true }
+        if fits { kept.push(i) }
+    }
+    let ordered = sorted(rows, move kept, query.sort)
+    let .Some(asked) = query.page else { return list_of(rows, ordered, 0, ordered.len()) }
+    let count = ordered.len()
+    let size = query.per_page
+    let pages = std.num.max(count / size + (if count % size > 0 { 1 } else { 0 }), 1)
+    let page = std.num.min(std.num.max(asked, 1), pages)
+    let from = (page - 1) * size
+    let answer = std.json.object()
+    answer.push("first", std.json.Value.from_u64(1))
+    answer.push("prev", if page > 1 { std.json.Value.from_u64(page - 1) } else { .Null })
+    answer.push("next", if page < pages { std.json.Value.from_u64(page + 1) } else { .Null })
+    answer.push("last", std.json.Value.from_u64(pages))
+    answer.push("pages", std.json.Value.from_u64(pages))
+    answer.push("items", std.json.Value.from_u64(count))
+    // `size` can be too large to add to `from`.
+    answer.push("data", list_of(rows, ordered, from, from + std.num.min(size, count - from)))
+    answer.finish()
+}
+
+priv fn list_of(rows: buf<std.json.Value>, order: Vec<u64>, from: u64, to: u64) -> std.json.Value {
+    let list: Vec<std.json.Value> = []
+    for i in from..to { list.push(rows[order[i]].clone()) }
+    std.json.Value.List { items: move list.items }
+}
+
+/// A value the way JavaScript compares it.
+priv enum Plain {
+    Number { value: f64 }
+    Text { value: str }
+    Flag { value: bool }
+    Nothing
+    /// A list or an object, as the text JavaScript makes of it.
+    Other { value: str }
+}
+
+/// A filter that is ready to use.
+priv struct Check {
+    filter: Filter
+    /// What to compare with: more than one for `in`.
+    values: Vec<Plain>
+    /// For the ID of a row, which is always text, even if it looks like a number.
+    ids: Option<Vec<str>>
+    /// For `contains` and the like, which ignore upper and lower case.
+    lower: str
+}
+
+priv fn check_for(filter: Filter) -> Check {
+    let parts: Vec<str> = if filter.operator == .In { [std.text.trim(part) for part in filter.text.split(",")] } else { [filter.text.clone()] }
+    let values: Vec<Plain> = []
+    for part in parts { values.push(plain_of_text(part)) }
+    let ids: Option<Vec<str>> = .None
+    if filter.field == ["id"] && (filter.operator == .Equal || filter.operator == .NotEqual || filter.operator == .In) { ids = .Some(parts.clone()) }
+    Check { filter: filter.clone(), values, ids, lower: std.text.lower(filter.text) }
+}
+
+/// A row without the field never passes.
+priv fn passes(row: std.json.Value, check: Check) -> bool {
+    let .Some(value) = field_of(row, check.filter.field, 0) else { return false }
+    if check.ids is .Some(ids) && value is .Str { value: id } {
+        return ids.contains(id) != (check.filter.operator == .NotEqual)
+    }
+    let operator = check.filter.operator
+    match operator {
+        .Contains | .StartsWith | .EndsWith => {
+            let .Str { value: text } = value else { return false }
+            let lower = std.text.lower(text)
+            return match operator {
+                .Contains => lower.contains(check.lower)
+                .StartsWith => lower.starts_with(check.lower)
+                _ => lower.ends_with(check.lower)
+            }
+        }
+        _ => ()
+    }
+    let plain = plain_of_json(value)
+    if operator == .Equal || operator == .NotEqual || operator == .In {
+        let same = false
+        for wanted in check.values { if is_same(plain, wanted) { same = true } }
+        return same != (operator == .NotEqual)
+    }
+    let .Some(order) = compared(plain, check.values[0]) else { return false }
+    match operator {
+        .Greater => order == .Greater
+        .GreaterOrEqual => order != .Less
+        .Less => order == .Less
+        _ => order != .Greater
+    }
+}
+
+/// The value of a field, or of a field inside a nested object.
+priv fn field_of(value: std.json.Value, names: Vec<str>, from: u64) -> Option<view std.json.Value> {
+    if from == names.len() { return .Some(value) }
+    if !value.is_object() { return .None }
+    let .Some(inner) = value.get_view(names[from]) else { return .None }
+    field_of(inner, names, from + 1)
+}
+
+/// `true`, `false`, `null` and numbers in an address mean what they mean in JSON. Anything else is text.
+priv fn plain_of_text(text: str) -> Plain {
+    match text {
+        "true" => return .Flag { value: true }
+        "false" => return .Flag { value: false }
+        "null" => return .Nothing
+        _ => ()
+    }
+    if !std.text.trim(text).is_empty() && number_in(text) is .Some(value) { return .Number { value } }
+    .Text { value: text.clone() }
+}
+
+priv fn plain_of_json(value: std.json.Value) -> Plain {
+    match value {
+        .Null => .Nothing
+        .Bool { value: flag } => .Flag { value: flag }
+        .Number { .. } => .Number { value: value.as_f64() ?? 0.0 }
+        .Str { value: text } => .Text { value: text.clone() }
+        .List { .. } | .Object { .. } => .Other { value: script_text(value) }
+    }
+}
+
+/// The text JavaScript makes of a value: a list becomes `1,2`.
+priv fn script_text(value: std.json.Value) -> str {
+    match value {
+        .Str { value: own } => own.clone()
+        .Object { .. } => "[object Object]"
+        .List { items } => {
+            let text = ""
+            for i in 0..items.len() {
+                if i > 0 { text.push(",") }
+                if !items[i].is_null() { text.push(script_text(items[i])) }
+            }
+            text
+        }
+        _ => value.encode()
+    }
+}
+
+/// The number a text stands for in JavaScript: also ` 5`, `.5`, `5.` and `0x5`. Empty text is 0.
+priv fn number_in(text: str) -> Option<f64> {
+    let trimmed = std.text.trim(text)
+    if trimmed.is_empty() { return .Some(0.0) }
+    match trimmed {
+        "Infinity" | "+Infinity" => return .Some(std.f64.INFINITY)
+        "-Infinity" => return .Some(std.f64.NEG_INFINITY)
+        _ => ()
+    }
+    let start = std.text.lower(trimmed)
+    for (mark, radix) in [("0x", 16u8), ("0o", 8u8), ("0b", 2u8)] {
+        if start.starts_with(mark) {
+            let value = std.num.parse_u64_radix(start[2..start.len()], radix) catch { std.Malformed { .. } | std.Overflow { .. } => return .None }
+            return .Some(value.to_f64())
+        }
+    }
+    let bytes = std.bytes.of_str(trimmed)
+    let at: u64 = if bytes[0] == '+' || bytes[0] == '-' { 1 } else { 0 }
+    let before = digits_from(bytes, at)
+    let after: u64 = 0
+    let end = at + before
+    if end < bytes.len() && bytes[end] == '.' {
+        after = digits_from(bytes, end + 1)
+        end = end + 1 + after
+    }
+    if before + after == 0 { return .None }
+    let exponent = ""
+    if end < bytes.len() {
+        if bytes[end] != 'e' && bytes[end] != 'E' { return .None }
+        let sign: u64 = if end + 1 < bytes.len() && (bytes[end + 1] == '+' || bytes[end + 1] == '-') { 1 } else { 0 }
+        let digits = digits_from(bytes, end + 1 + sign)
+        if digits == 0 || end + 1 + sign + digits != bytes.len() { return .None }
+        exponent = trimmed[end..trimmed.len()].clone()
+    }
+    // Written in the one way that every parser accepts.
+    let minus = if bytes[0] == '-' { "-" } else { "" }
+    let whole = trimmed[at..at + before]
+    let part = if after > 0 { trimmed[at + before + 1..at + before + 1 + after] } else { "0" }
+    let value = std.num.parse_f64("${minus}0$whole.$part$exponent") catch { std.Malformed { .. } => return .None }
+    .Some(value)
+}
+
+priv fn digits_from(bytes: Vec<u8>, from: u64) -> u64 {
+    let end = from
+    while end < bytes.len() && std.text.is_ascii_digit(bytes[end]) { end = end + 1 }
+    end - from
+}
+
+/// Text is never the same as a number, so `"5"` is not `5`.
+priv fn is_same(a: Plain, b: Plain) -> bool {
+    match (a, b) {
+        (.Number { value: x }, .Number { value: y }) => x == y
+        (.Text { value: x }, .Text { value: y }) => x == y
+        (.Flag { value: x }, .Flag { value: y }) => x == y
+        (.Nothing, .Nothing) => true
+        _ => false
+    }
+}
+
+/// Two texts by their letters, and everything else as numbers. None if one of them is not a number.
+priv fn compared(a: Plain, b: Plain) -> Option<std.Ordering> {
+    if as_text(a) is .Some(x) && as_text(b) is .Some(y) { return .Some(x.cmp(y)) }
+    let x = as_number(a) ?? return .None
+    let y = as_number(b) ?? return .None
+    .Some(number_order(x, y))
+}
+
+priv fn as_text(plain: Plain) -> Option<str> {
+    match plain {
+        .Text { value } | .Other { value } => .Some(value.clone())
+        _ => .None
+    }
+}
+
+priv fn as_number(plain: Plain) -> Option<f64> {
+    match plain {
+        .Number { value } => .Some(value)
+        .Text { value } | .Other { value } => number_in(value)
+        .Flag { value } => .Some(if value { 1.0 } else { 0.0 })
+        .Nothing => .Some(0.0)
+    }
+}
+
+priv fn number_order(x: f64, y: f64) -> std.Ordering {
+    if x < y { .Less } else if x > y { .Greater } else { .Equal }
+}
+
+/// Where a value goes in a sorted list. Every kind has its own place, in this order.
+priv enum Key {
+    Number { value: f64 }
+    Text { weights: Vec<u32> }
+    True
+    False
+    EmptyText
+    Nothing
+    Missing
+}
+
+/// Rows that compare as equal stay in the order of the file.
+priv fn sorted(rows: buf<std.json.Value>, move order: Vec<u64>, sort: Vec<SortBy>) -> Vec<u64> {
+    if sort.is_empty() || order.len() < 2 { return order }
+    let letters = letter_table()
+    let columns: Vec<Vec<Key>> = []
+    for by in sort { columns.push(column_keys(rows, order, by.field, letters)) }
+    let places: Vec<u64> = []
+    for i in 0..order.len() { places.push(i) }
+    places.sort_by({ a, b =>
+        let result = a.cmp(b)
+        for c in 0..sort.len() {
+            let one = key_order(columns[c][a], columns[c][b])
+            if one != .Equal { result = if sort[c].descending { one.reverse() } else { one }; break }
+        }
+        result
+    })
+    let list: Vec<u64> = []
+    for place in places { list.push(order[place]) }
+    list
+}
+
+priv fn column_keys(rows: buf<std.json.Value>, order: Vec<u64>, field: Vec<str>, letters: Letters) -> Vec<Key> {
+    let values: Vec<Option<std.json.Value>> = []
+    let has_numbers = false
+    for i in order {
+        let value = sort_value(rows[i], field, 0)
+        if value is .Some(v) && v.is_number() { has_numbers = true }
+        values.push(value)
+    }
+    let keys: Vec<Key> = []
+    for value in values {
+        let .Some(value) = value else { keys.push(.Missing); continue }
+        // Forms often send numbers as text, so `"7"` goes between 5 and 10 if there are numbers too.
+        if has_numbers && value is .Str { value: text } && !text.is_empty() && number_in(text) is .Some(number) {
+            keys.push(.Number { value: number })
+            continue
+        }
+        keys.push(match plain_of_json(value) {
+            .Number { value } => Key.Number { value }
+            .Flag { value } => if value { Key.True } else { Key.False }
+            .Nothing => Key.Nothing
+            .Text { value } | .Other { value } => if value.is_empty() { Key.EmptyText } else { Key.Text { weights: weights_of(value, letters) } }
+        })
+    }
+    keys
+}
+
+/// Like `field_of`, but `tags.0` and `tags.length` work too, as in json-server.
+priv fn sort_value(value: std.json.Value, names: Vec<str>, from: u64) -> Option<std.json.Value> {
+    if from == names.len() { return .Some(value.clone()) }
+    let name = names[from]
+    match value {
+        .Object { .. } => {
+            let .Some(inner) = value.get_view(name) else { return .None }
+            sort_value(inner, names, from + 1)
+        }
+        .List { items } => {
+            if name == "length" { return .Some(std.json.Value.from_u64(items.len())) }
+            let i = std.num.parse_u64(name) ?? items.len()
+            if i < items.len() { sort_value(items[i], names, from + 1) } else { .None }
+        }
+        .Str { value: text } if name == "length" => .Some(std.json.Value.from_u64(std.text.char_count(text)))
+        _ => .None
+    }
+}
+
+priv fn key_order(a: Key, b: Key) -> std.Ordering {
+    match (a, b) {
+        (.Number { value: x }, .Number { value: y }) => number_order(x, y)
+        (.Text { weights: x }, .Text { weights: y }) => weights_order(x, y)
+        _ => rank(a).cmp(rank(b))
+    }
+}
+
+priv fn rank(key: Key) -> u8 {
+    match key {
+        .Number { .. } => 0
+        .Text { .. } => 1
+        .True => 2
+        .False => 3
+        .EmptyText => 4
+        .Nothing => 5
+        .Missing => 6
+    }
+}
+
+priv fn weights_order(x: Vec<u32>, y: Vec<u32>) -> std.Ordering {
+    for i in 0..std.num.min(x.len(), y.len()) {
+        if x[i] != y[i] { return x[i].cmp(y[i]) }
+    }
+    x.len().cmp(y.len())
+}
+
+// The order of letters. Text is sorted by its letters first, then by accents, then small before capital:
+// a, A, á, ä, b. This is what JavaScript's localeCompare does for Latin letters. Others go by their code.
+
+const SIGNS: str = " _-,;:!¡?¿.·'\"«»()[]{}§¶@*/\\&#%`´^¯¨¸°©®+±÷×<=>¬|¦~¤¢$$£¥"
+
+/// Each letter with its accents, in their order.
+const ACCENTS: str = "aáàăâåäãąā cćĉčċç dďđð eéèĕêěëėęē gğĝġģ hĥħ iíìĭîïĩįī jĵ kķ lĺľļł nńňñņ oóòŏôöőõøō rŕřŗ sśŝšş tťţ uúùŭûůüűũųū wŵ yýŷÿ zźžż"
+
+const FIRST_DIGIT: u32 = 200
+const FIRST_LETTER: u32 = 300
+const FIRST_OTHER: u32 = 1000
+
+priv struct Letters {
+    signs: Map<u32, u32>
+    /// The plain letter, and which accent.
+    accents: Map<u32, (u32, u32)>
+}
+
+priv fn letter_table() -> Letters {
+    let signs: Map<u32, u32> = Map.new()
+    let place: u32 = 1
+    for sign in SIGNS.chars() {
+        signs.insert(code_of(sign), place)
+        place = place + 1
+    }
+    let accents: Map<u32, (u32, u32)> = Map.new()
+    for group in ACCENTS.split(" ") {
+        let base: u32 = 0
+        let accent: u32 = 1
+        for letter in group.chars() {
+            if base == 0 { base = code_of(letter) } else {
+                accent = accent + 1
+                accents.insert(code_of(letter), (base, accent))
+            }
+        }
+    }
+    Letters { signs, accents }
+}
+
+/// The letters, a zero, the accents, a zero, and which ones are capitals.
+priv fn weights_of(text: str, letters: Letters) -> Vec<u32> {
+    let weights: Vec<u32> = []
+    let accents: Vec<u32> = []
+    let capitals: Vec<u32> = []
+    for char in text.chars() {
+        let small = std.text.lower_char(char)
+        let code = code_of(small)
+        let capital: u32 = if small == char { 1 } else { 2 }
+        // An accent that is a character of its own belongs to the letter before it.
+        if code >= 0x300 && code <= 0x36f { accents.push(code); continue }
+        let (first, second, accent) = match code {
+            // Æ, Œ and ß sort like two letters, after the same two with any accent.
+            0xe6 => (letter_weight('a'), letter_weight('e'), 99u32)
+            0x153 => (letter_weight('o'), letter_weight('e'), 99u32)
+            0xdf => (letter_weight('s'), letter_weight('s'), 99u32)
+            _ => {
+                if letters.accents.lookup(code) is .Some((base, accent)) { (FIRST_LETTER + base, 0u32, accent) }
+                else if letters.signs.lookup(code) is .Some(place) { (place, 0u32, 1u32) }
+                else if code >= 0x30 && code <= 0x39 { (FIRST_DIGIT + code, 0u32, 1u32) }
+                else if code < 0x80 { (FIRST_LETTER + code, 0u32, 1u32) }
+                else { (FIRST_OTHER + code, 0u32, 1u32) }
+            }
+        }
+        weights.push(first)
+        if second > 0 { weights.push(second) }
+        accents.push(accent)
+        capitals.push(capital)
+    }
+    weights.push(0)
+    for accent in accents { weights.push(accent) }
+    weights.push(0)
+    for capital in capitals { weights.push(capital) }
+    weights
+}
+
+priv fn letter_weight(letter: u8) -> u32 { FIRST_LETTER + letter.to_u32() }
+
+priv fn code_of(char: std.text.Char) -> u32 { char }

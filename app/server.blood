@@ -1,7 +1,7 @@
 namespace mockingblood
 
 /// Sends every request to the workers, so that a slow one does not hold up the rest.
-pub layer Routes: http.Exchange needs { Store } {
+pub layer Routes(options: Options): http.Exchange needs { Store } {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         // Every route needs its own number, but `respond` looks at the address itself.
         let id: u32 = 0
@@ -17,39 +17,89 @@ pub layer Routes: http.Exchange needs { Store } {
     /// Only reached for addresses that match no route, such as `//products`. The router itself
     /// answers 400 to broken ones, such as `/products/%ZZ`.
     fn handle(_meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
-        http.Outcome.Reply(respond(req))
+        http.Outcome.Reply(respond(req, options))
     }
 }
 
-pub layer Workers: http.WorkerHandler needs { Store } {
+pub layer Workers(options: Options): http.WorkerHandler needs { Store, std.sys.Clock, std.sys.Stdio } {
+    /// The websites that the person at the terminal was told about.
+    let told: std.sync.Shared<std.sync.Mutex<Vec<str>>> = no_websites()
+
     fn handle(_meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
-        http.Outcome.Reply(respond(req))
+        let response = respond(req, options)
+        if refused_origin(req, options) is .Some(origin) && is_origin(origin) {
+            // The browser only tells the page that something went wrong, so say it here, once.
+            let is_new = std.sync.Shared.with_mutex(told, { mut list =>
+                let is_new = list.len() < MOST_TOLD && !list.contains(origin)
+                if is_new { list.push(origin.clone()) }
+                is_new
+            })
+            if is_new { std.sys.Stdio.eprintln(refusal(origin)) }
+        }
+        // Each worker waits by itself, and the data is free in the meantime.
+        if options.delay_ms > 0 && is_delayed(req) { std.sys.Clock.sleep(std.time.millis(options.delay_ms)) }
+        http.Outcome.Reply(move response)
     }
+}
+
+/// A website could fill the terminal by using many names.
+const MOST_TOLD: u64 = 20
+
+priv fn no_websites() -> std.sync.Shared<std.sync.Mutex<Vec<str>>> {
+    let none: Vec<str> = []
+    std.sync.Shared.new_mutex<Vec<str>>(move none)
+}
+
+/// Only answers with data wait: not the page, not what it loads and saves by itself, and not a browser's question
+/// before a request, which would make one request wait twice.
+priv fn is_delayed(req: http.Request) -> bool {
+    let path = std.text.from_utf8_lossy(req.path())
+    !is_ours(path) && !(req.method() is .Options) && req.header("X-Mockingblood-Page") is .None
+}
+
+priv fn is_ours(path: str) -> bool { path == "/" || path.starts_with("/$RESERVED_NAME/") }
+
+/// The address of the page that sent a request, if that page may not use the API.
+priv fn refused_origin(req: http.Request, options: Options) -> Option<str> {
+    let .Some(origin) = req.header("Origin") else { return .None }
+    if is_allowed_origin(origin, req.header("Host") ?? "", options) { .None } else { .Some(origin.clone()) }
+}
+
+priv fn refusal(origin: str) -> str {
+    if origin == "null" {
+        return "A page without an address of its own, such as a file you opened by double-clicking, may not use this API. To allow all of those, start Mockingblood with --allow-origin null"
+    }
+    let start = "Pages from $origin may not use this API, only pages on this computer."
+    if is_origin(origin) { "$start To allow them, start Mockingblood with --allow-origin $origin" } else { start }
 }
 
 /// The answer to one request.
-pub fn respond(req: http.Request) -> http.Response needs { Store } {
-    if !is_local_host(req.header("Host") ?? "") {
-        return error_response(403, "Mockingblood only answers requests addressed to this computer")
+pub fn respond(req: http.Request, options: Options) -> http.Response needs { Store } {
+    if !is_allowed_host(req.header("Host") ?? "", options) {
+        return error_response(403, if is_on_network(options) {
+            "Use this computer's address in numbers, such as http://192.168.1.5:${options.port}, not a name"
+        } else { "Mockingblood only answers requests addressed to this computer. To use it from a phone, start it with --host 0.0.0.0" })
     }
     // Browsers send the page's address here. Other programs, such as curl, usually do not.
-    let .Some(origin) = req.header("Origin") else { return answer(req) }
-    if !is_local_origin(origin) {
-        return error_response(403, "Pages from $origin may not use this API, only pages on this computer")
-    }
-    answer(req)
+    let .Some(origin) = req.header("Origin") else { return answer(req, options) }
+    if refused_origin(req, options) is .Some(_) { return error_response(403, refusal(origin)) }
+    answer(req, options)
         .with_header("Access-Control-Allow-Origin", origin)
         .with_header("Access-Control-Allow-Methods", "GET, HEAD, PUT, PATCH, POST, DELETE")
         .with_header("Access-Control-Allow-Headers", req.header("Access-Control-Request-Headers") ?? "content-type")
         .with_header("Vary", "Origin")
 }
 
-priv fn answer(req: http.Request) -> http.Response needs { Store } {
+priv fn answer(req: http.Request, options: Options) -> http.Response needs { Store } {
     let path = std.text.from_utf8_lossy(req.path())
-    if path == "/" || path.starts_with("/$RESERVED_NAME/") { return answer_page(req.method(), path) }
+    if is_ours(path) { return answer_page(req.method(), path, options.read_only) }
+    let is_change = match req.method() { .Post | .Put | .Patch | .Delete => true, _ => false }
+    if options.read_only && is_change {
+        return error_response(403, "Nothing was changed. Mockingblood was started with --read-only")
+    }
     match req.method() {
         .Options => http.Response.empty(204)
-        .Get | .Head => answer_get(path)
+        .Get | .Head => answer_get(req, path)
         .Post => answer_change(req, .Add, path)
         .Put => answer_change(req, .Replace, path)
         .Patch => answer_change(req, .Merge, path)
@@ -58,8 +108,9 @@ priv fn answer(req: http.Request) -> http.Response needs { Store } {
     }
 }
 
-priv fn answer_get(path: str) -> http.Response needs { Store } {
-    match Store.find(path) {
+priv fn answer_get(req: http.Request, path: str) -> http.Response needs { Store } {
+    let query = parse_query(std.text.from_utf8_lossy(req.query())) catch { BadQuery { message } => return error_response(400, message) }
+    match Store.find(path, query) {
         .Json { text } | .Text { text } => json_response(200, text)
         .Missing => not_found()
         .BadAddress => error_response(400, "Bad Request")
@@ -67,6 +118,9 @@ priv fn answer_get(path: str) -> http.Response needs { Store } {
 }
 
 priv fn answer_change(req: http.Request, action: Action, path: str) -> http.Response needs { Store } {
+    if action == .Remove && std.text.from_utf8_lossy(req.query()).contains("_dependent") {
+        return error_response(400, "Nothing was deleted. Mockingblood does not support _dependent yet")
+    }
     let nothing = std.json.object().finish()
     let body = if action == .Remove { nothing } else {
         sent_object(req.body_bytes()) catch { BadBody { message } => return error_response(400, message) }
@@ -93,14 +147,14 @@ priv fn sent_object(bytes: [u8]) -> std.json.Value fails { BadBody } {
 }
 
 /// The page at `/`, and what it asks for at our own addresses.
-priv fn answer_page(method: http.Method, path: str) -> http.Response needs { Store } {
+priv fn answer_page(method: http.Method, path: str, read_only: bool) -> http.Response needs { Store } {
     if method is .Options { return http.Response.empty(204) }
     if !(method is .Get) && !(method is .Head) { return not_found() }
     match path {
         "/" => page_response(PAGE_HTML, "text/html")
         "/__mockingblood/page.css" => page_response(PAGE_CSS, "text/css")
         "/__mockingblood/page.js" => page_response(PAGE_SCRIPT, "text/javascript")
-        "/__mockingblood/state" => json_response(200, state_json(Store.overview())).with_header("Cache-Control", "no-store")
+        "/__mockingblood/state" => json_response(200, state_json(Store.overview(), read_only)).with_header("Cache-Control", "no-store")
         _ => not_found()
     }
 }
@@ -117,7 +171,7 @@ priv fn page_response(text: str, content_type: str) -> http.Response {
 }
 
 /// What the page asks for every second, to notice changes.
-priv fn state_json(overview: Overview) -> str {
+priv fn state_json(overview: Overview, read_only: bool) -> str {
     let list: Vec<std.json.Value> = []
     for resource in overview.resources {
         let one = std.json.object()
@@ -131,6 +185,7 @@ priv fn state_json(overview: Overview) -> str {
     all.push("path", .Str { value: overview.path.clone() })
     all.push("version", .Str { value: "${overview.version}" })
     all.push("problem", .Str { value: overview.problem.clone() })
+    all.push("readOnly", .Bool { value: read_only })
     all.push("resources", .List { items: move list.items })
     all.finish().encode()
 }

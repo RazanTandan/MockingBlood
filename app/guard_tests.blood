@@ -7,7 +7,7 @@ test "this computer's names are local on any port" {
 }
 
 test "other names are not local" {
-    for host in ["", ":3000", "evil.example", "evil.example:3000", "localhost.evil.example", "127.0.0.1.evil.example:3000", "localhost:3000.evil.example", "localhost:", "[::1", "[::1]evil", "[", "192.168.1.5:3000", "evil.example:80@localhost"] {
+    for host in ["", ":3000", "evil.example", "evil.example:3000", "localhost.evil.example", "127.0.0.1.evil.example:3000", "127.evil.example", "127.0.0.1.", "localhost:3000.evil.example", "localhost:", "[::1", "[::1]evil", "[", "192.168.1.5:3000", "evil.example:80@localhost"] {
         assert !is_local_host(host)
     }
 }
@@ -21,5 +21,38 @@ test "pages on this computer are local" {
 test "other pages are not local" {
     for origin in ["", "null", "localhost:5173", "https://evil.example", "http://localhost.evil.example", "http://evil.example:3000", "http://localhost@evil.example", "http://10.0.2.2:3000", "file://", "http://192.168.1.5:5173"] {
         assert !is_local_origin(origin)
+    }
+}
+
+test "with --host, this computer's number address is allowed, but no name" {
+    let open = Options { path: "db.json", host: "0.0.0.0" }
+    let closed = Options { path: "db.json" }
+    for host in ["192.168.1.5:3000", "10.1.2.3"] {
+        assert is_allowed_host(host, open)
+        assert !is_allowed_host(host, closed)
+    }
+    for host in ["localhost:3000", "127.0.0.1"] { assert is_allowed_host(host, open) && is_allowed_host(host, closed) }
+    for host in ["evil.example", "192.168.1.5.evil.example", "my-computer:3000", "", "1.2.3"] { assert !is_allowed_host(host, open) }
+}
+
+test "with --host, only pages from the same number address are allowed too" {
+    let open = Options { path: "db.json", host: "0.0.0.0" }
+    assert is_allowed_origin("http://192.168.1.5:3000", "192.168.1.5:3000", open)
+    assert is_allowed_origin("http://192.168.1.5:5173", "192.168.1.5:3000", open)
+    assert is_allowed_origin("http://localhost:5173", "localhost:3000", open)
+    assert !is_allowed_origin("http://192.168.1.5:3000", "192.168.1.5:3000", Options { path: "db.json" })
+    for origin in ["http://192.168.1.66", "https://evil.example", "null", "", "http://192.168.1.5.evil.example", "http://192.168.1.5@evil.example"] {
+        assert !is_allowed_origin(origin, "192.168.1.5:3000", open)
+        assert !is_allowed_origin(origin, "", open)
+    }
+    // A website whose own name was pointed at this computer.
+    assert !is_allowed_origin("http://evil.example:3000", "evil.example:3000", open)
+}
+
+test "only the websites that were given are allowed" {
+    let options = Options { path: "db.json", origins: ["https://example.com", "null"] }
+    for origin in ["https://example.com", "https://EXAMPLE.com", "null"] { assert is_allowed_origin(origin, "localhost:3000", options) }
+    for origin in ["http://example.com", "https://example.com:8080", "https://example.com.evil.example", "https://sub.example.com", ""] {
+        assert !is_allowed_origin(origin, "localhost:3000", options)
     }
 }

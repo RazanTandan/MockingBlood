@@ -176,12 +176,13 @@ priv fn place_of(data: std.json.Value, names: Vec<str>) -> Option<Place> {
     .None
 }
 
-/// Finds what `path` names: `/products`, `/products/1` or `/profile`.
-pub fn find(data: Data, path: str) -> Found {
+/// Finds what `path` names: `/products`, `/products/1` or `/profile`. Only a list uses the query.
+pub fn find(data: Data, path: str, query: Query) -> Found {
     let names = names_in(path) catch { std.Malformed { .. } => return .BadAddress }
     let .Some(place) = place_of(data.value, names) else { return .Missing }
     let .Object { values, .. } = data.value else { return .Missing }
     if place.row is .Some(row) && values[place.resource] is .List { items } { return .Json { text: pretty(items[row]) } }
+    if values[place.resource] is .List { items } && query != no_query() { return .Json { text: pretty(select(items, query)) } }
     if values[place.resource] is .Str { value } { return .Text { text: value.clone() } }
     .Json { text: pretty(values[place.resource]) }
 }

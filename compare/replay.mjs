@@ -13,19 +13,50 @@ import path from 'node:path'
 const here = import.meta.dirname
 const program = path.resolve(process.argv[2] ?? path.join(here, '../build', process.platform === 'win32' ? 'mockingblood.exe' : 'mockingblood'))
 
-// Which groups of requests should match so far. The rest belong to later phases.
+// The groups of requests that should match. `etag` is left out: Mockingblood sends no ETag (PLAN.md, section 4).
 const GROUPS = [
-  { file: 'json-server-1.0.0-beta.15.json', names: ['read', 'protocol', 'post', 'badjson', 'types', 'put', 'patch', 'delete', 'save'] },
+  { file: 'json-server-1.0.0-beta.15.json', names: ['read', 'protocol', 'filter', 'sortpage', 'post', 'badjson', 'types', 'put', 'patch', 'delete', 'save'] },
   { file: 'json-server-1.0.0-beta.15-odd.json', names: ['odd'] },
   { file: 'json-server-1.0.0-beta.15-changes.json', names: ['values', 'emptybody', 'missingbad', 'addresses', 'ids'] },
+  { file: 'json-server-1.0.0-beta.15-queries.json', names: ['compare', 'words', 'nested', 'odd', 'sort', 'pages'] },
+  { file: 'json-server-1.0.0-beta.15-sorting.json', names: ['order'] },
 ]
 
 // PLAN.md, section 4. `status` is what Mockingblood answers instead.
 const ON_PURPOSE = [
   { when: r => ['/__proto__', '/constructor'].includes(r.path), status: 404, why: 'odd addresses are not resources' },
   { when: r => r.headers?.Host === 'evil.example', status: 403, why: 'requests for another host are refused' },
+  { when: r => /\?(tags\[0\]|maker\[name\])=/.test(r.path), status: 400, why: 'nested fields are written with a dot, and the answer says so' },
   { when: (r, recorded) => recorded.status === 500, status: 400, why: 'broken JSON is the mistake of the sender, and the answer says where it is' },
   { when: r => r.headers?.Origin === 'https://evil.example', status: 403, why: 'other websites may not use the API' },
+  { when: r => /[?&](_embed|_where)=/.test(r.path), status: 400, why: 'what is not supported is an error, not a wrong answer' },
+  { when: r => r.path.endsWith('=%ZZ'), status: 400, why: "Blood's http package refuses broken percent codes" },
+]
+
+// Queries that find other rows on purpose, with the IDs of the rows that Mockingblood finds, in order.
+const OTHER_ROWS = [
+  { why: 'an ID that looks like a number can be found', rows: {
+    '/products?id=1': '1', '/products?id:in=1,3': '1,3', '/items?id:eq=10': '10', '/items?id:ne=1': '2,10,9,b,a',
+  } },
+  { why: 'a nested field that is missing does not fit, like any other missing field', rows: {
+    '/products?maker.name:eq=sam': '1,3', '/products?maker.name=sam&price:gt=10': '1',
+    '/items?maker.name=sam': '1', '/items?maker.name:eq=kim': '2', '/items?maker.name:ne=sam': '2,9', '/items?maker.name:gt=a': '1,2',
+    '/items?maker.name:contains=s': '1', '/items?maker.name:in=sam,kim': '1,2', '/items?maker.name=null': '9', '/items?maker.address.zip=100': '1',
+    '/items?maker.address.zip:gt=1': '1', '/items?maker.address.zip:ne=100': '', '/items?maker.address=1': '', '/items?maker.name.length=3': '',
+    '/items?tags.length=2': '', '/items?a.b=1': '', '/items?maker.=1': '', '/items?.name=apple': '', '/items?maker..name=sam': '', '/items?gone.name=1': '',
+    '/items?gone.name:ne=1': '', '/items??n=5': '', '/items?constructor=1': '', '/items?__proto__=1': '', '/items?__proto__.x=1': '', '/items?toString:ne=1': '',
+    '/items?name.length=5': '',
+  } },
+  { why: 'every kind of value has one place when sorting, and equal rows keep the order of the file', rows: {
+    '/items?_sort=s': '2,1,10,9,b,a', '/items?_sort=-s': 'b,a,9,10,1,2', '/items?_sort=flag': 'b,1,2,10,9,a', '/items?_sort=-flag': '10,9,a,2,1,b',
+    '/items?_sort=note': '10,b,2,1,9,a', '/items?_sort=-note': '9,a,1,2,b,10', '/items?_sort=maker': '1,2,9,b,10,a', '/items?_sort=maker.name': '2,1,9,10,b,a',
+    '/items?_sort=-maker.name': '10,b,a,9,1,2', '/items?_sort=tags.0': '1,2,10,9,b,a', '/items?_sort=checked_in,-n': '1,2,b,a,9,10',
+    '/rows?_sort=stock': 'r7,r1,r3,r2,r0,r4,r5,r6', '/rows?_sort=-stock': 'r6,r5,r4,r0,r2,r1,r3,r7', '/rows?_sort=on': 'r1,r4,r6,r0,r3,r7,r5,r2',
+    '/rows?_sort=-on': 'r2,r5,r0,r3,r7,r1,r4,r6', '/rows?_sort=code': 'r0,r3,r1,r5,r6,r7,r2,r4', '/rows?_sort=-code': 'r4,r2,r7,r6,r5,r1,r3,r0',
+    '/rows?_sort=list': 'r2,r0,r7,r5,r4,r1,r6,r3',
+    '/words?_sort=name': 'w12,w24,w25,w20,w21,w22,w2,w5,w8,w16,w11,w9,w30,w29,w10,w17,w0,w19,w18,w26,w6,w7,w28,w27,w23,w15,w14,w13,w1,w3,w4',
+    '/words?_sort=-name': 'w4,w3,w1,w13,w14,w15,w23,w27,w28,w7,w6,w26,w18,w19,w0,w17,w10,w29,w30,w9,w11,w16,w8,w5,w2,w22,w21,w20,w25,w24,w12',
+  } },
 ]
 
 // Changes that json-server confirmed with 200 or 201 and then lost, because the next request came quickly.
@@ -65,7 +96,15 @@ const settle = value => JSON.stringify(value, (key, v) => key === 'id' && /^[\w-
 // `a,b` and `a, b` mean the same in a header.
 const list = header => header?.split(',').map(part => part.trim()).join(', ')
 
-function differences(group, step, request, recorded, answer) {
+function differences(group, step, request, recorded, answer, seed) {
+  const other = OTHER_ROWS.find(o => Object.hasOwn(o.rows, request.path))
+  if (other) {
+    const list = seed[request.path.slice(1).split('?')[0]], ids = other.rows[request.path]
+    const want = JSON.stringify(ids ? ids.split(',').map(id => list.find(row => String(row.id) === id)) : [])
+    if (want === JSON.stringify(parse(recorded.body))) return { found: ['json-server gives the same rows, so this is not a difference'] }
+    const got = JSON.stringify(parse(answer.body))
+    return { planned: other, found: got === want && answer.status === 200 ? [] : [`body: planned ${want}, Mockingblood ${got}`] }
+  }
   const planned = ON_PURPOSE.find(p => p.when(request, recorded))
   if (planned) return { planned, found: answer.status === planned.status ? [] : [`status ${answer.status}, not ${planned.status} as planned`] }
   const found = []
@@ -92,7 +131,7 @@ async function start(seed, port) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'mockingblood-replay-'))
   const file = path.join(folder, 'db.json')
   fs.writeFileSync(file, seed)
-  const child = spawn(program, [file, '--port', String(port)], { stdio: ['ignore', 'ignore', 'pipe'] })
+  const child = spawn(program, [file, '--port', String(port), '--no-browser'], { stdio: ['ignore', 'ignore', 'pipe'] })
   let log = ''
   child.stderr.on('data', part => { log += part })
   child.on('error', error => { log += error.message })
@@ -116,11 +155,11 @@ function content(text) {
 // Each group has its own server and its own file, so the groups run at the same time.
 async function replay(recording, name, port) {
   const lines = [], count = { same: 0, planned: 0, failed: 0, files: 0 }
-  const { stop, file } = await start(recording.seed, port)
+  const { stop, file } = await start(recording.seed, port), seed = parse(recording.seed)
   try {
     const { steps, fileAfter = '(unchanged)' } = recording.scenarios[name]
     for (const [i, { request, answer: recorded }] of steps.entries()) {
-      const result = differences(name, i + 1, request, recorded, await send(port, request))
+      const result = differences(name, i + 1, request, recorded, await send(port, request), seed)
       const label = `${request.method} ${request.path}`
       if (result.found.length) { count.failed++; lines.push(`DIFFERENT  ${label}\n  ${result.found.join('\n  ')}`) }
       else if (result.planned) { count.planned++; lines.push(`on purpose ${label}: ${result.planned.why}`) }

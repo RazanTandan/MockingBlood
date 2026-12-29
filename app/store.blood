@@ -19,8 +19,8 @@ const LEFTOVER_NS: i64 = 60_000_000_000
 
 /// The data. The API and the page both use it, so they always agree.
 pub shareable service Store {
-    /// What the path of an address leads to.
-    fn find(path: str) -> Found
+    /// What the path of an address leads to. Only a list uses the query.
+    fn find(path: str, query: Query) -> Found
     /// What the page shows around the data.
     fn overview() -> Overview
     /// Changes what the path leads to and saves the file. `body` is the object that was sent.
@@ -96,10 +96,10 @@ priv fn shared_state(first: Loaded) -> std.sync.Shared<std.sync.Mutex<State>> {
 pub layer Store.InFile(file_path: str, first: Loaded): Store needs { std.sys.Fs, std.sys.Random, std.sys.Clock, std.sys.Stdio } {
     let state: std.sync.Shared<std.sync.Mutex<State>> = shared_state(first)
 
-    fn find(path: str) -> Found {
+    fn find(path: str, query: Query) -> Found {
         std.sync.Shared.with_mutex(state, { mut s =>
             refresh(file_path, mut s)
-            find(s.file.data, path)
+            find(s.file.data, path, query)
         })
     }
 

@@ -17,7 +17,7 @@ Approving the plan approves these, unless you say otherwise.
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | Continue, now that `jsonsrv` exists? | Yes, and lead with the data page everywhere |
-| 2 | Copy json-server's mistakes too? | No. Differ on purpose in the 8 cases in section 4, and list them in the README |
+| 2 | Copy json-server's mistakes too? | No. Differ on purpose in the cases in section 4, and list them in the README |
 | 3 | Which websites may use the API? | Only pages on this computer, unless allowed with `--allow-origin` (section 6) |
 | 4 | Which Blood version? | 0.0.25 |
 
@@ -68,7 +68,7 @@ All 153 requests, with status codes, headers and bodies, are in
 | Unknown operator, `price:foo=1` | Ignored |
 | Same filter twice | The last one wins |
 | `price_gt=40` (old style) | Still works |
-| `_sort` | Text ignores case, and rows without the field go last |
+| `_sort` | Numbers by size. Text by letters first, then accents, then small before capital. Rows without the field go last, or first with `-` |
 | `_page` too high or too low | The nearest real page |
 | `_page=abc` | The plain list |
 | `_per_page` | 10 when missing or not a number, at least 1 |
@@ -98,6 +98,10 @@ Everything else follows the recording, and the comparison tests hold us to it.
 | 8 | `ETag` headers and 304 answers | Sent | Left out of version 1 |
 | 9 | A list of plain values, such as `[1, "two"]` | Stops at start | Served as it is (found in Phase 1) |
 | 10 | A change sent a few milliseconds after another | Sometimes lost, although it answered 200 or 201 | Always kept |
+| 11 | A filter on a nested field, for rows where the outer field is missing | The row passes: `maker.name=sam` also finds rows without a `maker` | The row does not pass, as with any other missing field (found in Phase 4) |
+| 12 | Sorting a field that is `false`, `null`, empty or missing in several rows | Those rows come in reverse order, and further fields are ignored for them | They keep the file's order, and further fields count: numbers, text, `true`, `false`, empty text, `null`, missing |
+| 13 | `_embed`, `_where` and `_dependent` | Work | 400 with a clear message, because version 1 does not have them. Ignoring them would give wrong data without a word |
+| 14 | A broken percent code in a query, such as `name=%ZZ` | Finds nothing | 400 from Blood's `http` package, as plain text |
 
 ## 5. Can Blood do it?
 
@@ -150,8 +154,12 @@ browser   -- HTTP -->  data page   --/
   `10.0.2.2` also counts as this computer, because apps in the Android emulator use it.
 - Programs that send no `Origin`, such as curl and mobile apps, work as usual.
 - **Students will hit this one:** a page opened by double-clicking an HTML file sends `Origin: null`, and so can a hostile page. It is refused by default,
-  and the message says to use `--allow-origin null`.
-- `--host 0.0.0.0` opens the API to the network, for testing on a phone. It prints a warning and the address to use.
+  and the message says to use `--allow-origin null`. The terminal says it too, once for each website, because browsers hide the answer from the page.
+- `--host 0.0.0.0` opens the API to the network, for testing on a phone. It prints a warning and the addresses to use.
+  Then requests to any address in numbers are answered, but still not to names, because only a name can be pointed at this computer by a website.
+  Pages opened from the same address in numbers, on any port, may use the API too.
+- `--read-only` answers 403 to every change, and the page shows nothing to edit.
+- `--delay` makes answers with data wait, up to 30 seconds, but not the page itself or what it loads and saves.
 
 ### Limits
 
@@ -179,6 +187,7 @@ mockingblood/
     replay.mjs       sends the same requests to Mockingblood and lists differences
     saving.mjs       tries to damage a db.json: many writes, kills, locks, edits by others
     page.mjs         uses the data page in a real browser
+    options.mjs      checks --delay, --read-only, --host and --allow-origin
   examples/db.json
 ```
 
@@ -209,7 +218,25 @@ Limits found:
 - Rows that no address leads to can be seen but not edited, and the page says why: a second row with the same ID, or an ID such as `..` or `a//b`.
 - The page does not edit single values, such as `"version": 3`. json-server's API cannot change them either without turning them into objects.
 - Not tested in Firefox or Safari.
-- The program does not open the browser by itself yet. That comes with `--no-browser` in Phase 4.
+
+**Phase 4 is done** (2026-12-29). `replay.mjs` now compares 489 requests, of which about 330 are filters, sorting and pages: 414 the same,
+75 different on purpose, 0 by mistake. Queries with other rows on purpose are listed there with the exact rows. `node compare/options.mjs`
+checks the options. The program now opens the page in the browser, unless `--no-browser` is given.
+
+With 100,000 rows, a filter takes about 20 ms and sorting by text about 0.1 to 0.2 seconds.
+
+Mistakes found in the page from Phase 3, now fixed and tested:
+
+- When the app added a new field while someone was typing in a cell, the page closed the cell after a second and saved the half-typed text.
+- A form opened right after another was saved could start with old values, and removing a field could then undo a newer change.
+- Pressing Enter in one cell and quickly clicking another closed the second one again.
+
+Limits found:
+
+- `--host 0.0.0.0` was not tried with a real phone. Windows asks about its firewall the first time, and that is for you to answer.
+  The rules for it have tests, and `options.mjs` tries `--host` with another address of this computer.
+- Text is sorted like JavaScript does it in English for Latin letters. Other scripts go by character code.
+- With `--delay`, more than 190 requests at once wait in line. Changes are saved one after another, about 8 ms each.
 
 As in IDEA.md, with these additions:
 

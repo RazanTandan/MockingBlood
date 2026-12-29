@@ -37,8 +37,8 @@ function part() {
   return { say, check, until, print: () => console.log(lines.join('\n')) }
 }
 
-function startProgram(file, port) {
-  const child = spawn(program, [file, '--port', String(port)], { stdio: 'ignore' })
+function startProgram(file, port, ...options) {
+  const child = spawn(program, [file, '--port', String(port), '--no-browser', ...options], { stdio: 'ignore' })
   running.push(child)
   return child
 }
@@ -107,10 +107,13 @@ try {
   fs.writeFileSync(large, JSON.stringify({ rows: Array.from({ length: 100000 }, (_, i) => ({ id: String(i), name: `Row ${i}`, n: i })), odd: [{ id: 'a' }, { id: 'a' }, 5, { n: 1, id: null }, { id: 'x//y' }, { id: '..' }, { id: 'a b/é?#' }], '': [] }))
   const child = startProgram(file, 34901)
   startProgram(large, 34902)
+  const fixed = path.join(folder, 'fixed.json')
+  fs.writeFileSync(fixed, SHOP)
+  startProgram(fixed, 34904, '--read-only', '--delay', '3000')
   running.push(spawn(browser, ['--headless=new', '--remote-debugging-port=34903', `--user-data-dir=${path.join(folder, 'profile')}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', 'about:blank'], { stdio: 'ignore' }))
-  await Promise.all([answers(url), answers('http://localhost:34902'), answers('http://127.0.0.1:34903/json/version')])
+  await Promise.all([answers(url), answers('http://localhost:34902'), answers('http://localhost:34904'), answers('http://127.0.0.1:34903/json/version')])
   /** What an app gets on its next request. */
-  const app = async address => (await fetch(url + address)).text()
+  const app = async (address, options) => (await fetch(url + address, options)).text()
   const now = () => fs.readFileSync(file, 'utf8')
 
   async function use({ say, check, until }) {
@@ -147,6 +150,30 @@ try {
     await tab.type('fragile')
     await tab.key('Enter')
     await until('an empty cell can be filled', () => now().includes('"tags": ["new", "red"], "note": "fragile" }'))
+    // Goes on to another cell before the first is saved.
+    await tab.run(`(async () => {
+      const next = () => new Promise(done => setTimeout(done, 300)), first = ${cell(1, 'price')}, second = ${cell(2, 'price')}
+      first.firstChild.click()
+      document.activeElement.value = '30.0'
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+      second.firstChild.click()
+      await next()
+      window.kept = second.firstChild === document.activeElement && second.firstChild.value === '5.50' && first.textContent === '30.0'
+      document.activeElement.value = '5.50'
+    })()`)
+    check('a cell stays open when the one before it is saved', await tab.run('window.kept'))
+    await tab.key('Escape')
+    await tab.click(`${cell(2, 'price')}.firstChild`)
+    await tab.type('6.7')
+    const typing = now()
+    await app('/products/1', { method: 'PATCH', body: '{ "rating": 5 }' })
+    await wait(2500) // The page looks for changes every second.
+    check('a new field from the app does not close a cell while you type', await tab.run(`document.activeElement === ${cell(2, 'price')}.firstChild && document.activeElement.value === '6.7'`))
+    check('  and saves nothing', now().includes('"price": 5.50') && typing.includes('"price": 5.50'))
+    await tab.key('Escape')
+    await until('  and its column is there afterwards', () => tab.run(`${text(0, 'rating')} === '5'`))
+    fs.writeFileSync(file, typing.replace('"price": 30.0', '"price": 30'))
+    await until('  and gone when the field is', () => tab.run(`![...document.querySelectorAll('thead th')].some(th => th.textContent === 'rating') && ${text(1, 'price')} === '30'`))
     const before = now()
     await tab.click(`${cell(1, 'barcode')}.firstChild`)
     await tab.key('Enter')
@@ -174,12 +201,13 @@ try {
     await until('the form closes', () => tab.run(`!document.getElementById('dialog').open`))
     await tab.click(`${cell(1, 'name')}.parentNode.querySelector('.tools button')`)
     await tab.click(`[...document.querySelectorAll('#fields .field')].find(f => f.querySelector('.label').textContent === 'inStock').querySelector('.remove')`)
+    await app('/products/2', { method: 'PATCH', body: '{ "name": "Big bag", "new": true }' })
     await tab.click(button('Add field'))
     await tab.type('colour')
     await tab.run(`document.querySelector('#fields .field:last-child .input').focus()`)
     await tab.type('blue')
     await tab.click(button('Save'))
-    await until('a field can be removed and another added', () => now().includes('{ "id": 2, "name": "Bag", "price": 31.0, "barcode": 12345678901234567890, "colour": "blue" }'))
+    await until('a field can be removed and another added, and changes by the app stay', () => now().includes('{ "id": 2, "name": "Big bag", "price": 31.0, "barcode": 12345678901234567890, "new": true, "colour": "blue" }'))
     await until('the form closes again', () => tab.run(`!document.getElementById('dialog').open`))
 
     await tab.click(`${cell(3, 'name')}.parentNode.querySelector('.danger')`)
@@ -213,6 +241,8 @@ try {
     await tab.type('99')
     await tab.click(`document.getElementById('save')`)
     await until('a first row can be added', () => /"orders": \[\s*\{ "total": 99, "id": /.test(now()))
+    await until('and the form closes', () => tab.run(`!document.getElementById('dialog').open`))
+    check('Save works again at once', await tab.run(`!document.getElementById('save').disabled`))
     await tab.click(`[...document.querySelectorAll('nav a')].find(a => a.textContent.startsWith('motto'))`)
     await until('a single text is shown as text', () => tab.run(`document.querySelector('tbody').innerText.trim() === 'hello <b>you</b>'`))
 
@@ -239,7 +269,7 @@ try {
 
     say('\nproblems')
     const good = now()
-    fs.writeFileSync(file, good.replace('"name": "Bag"', '"name" "Bag"'))
+    fs.writeFileSync(file, good.replace('"name": "Big bag"', '"name" "Big bag"'))
     await until('a mistake in the file is shown with its line', () => tab.run(`!document.getElementById('problem').hidden && document.getElementById('problem').textContent.startsWith('db.json has a mistake on line 4')`))
     await tab.picture('mistake')
     await tab.click(`${cell(0, 'price')}.firstChild`)
@@ -281,6 +311,26 @@ try {
     await tab.close()
   }
 
+  async function useReadOnly({ say, check, until }) {
+    const tab = await open(34903, 'http://localhost:34904')
+    say('\nread-only and slow')
+    await until('the page does not wait for --delay', () => tab.run(`${text(0, 'name')} === 'Shoes'`), 2500)
+    check('it says that it is read-only', await tab.run(`document.getElementById('live').textContent === 'Live, read-only'`))
+    const quiet = `!document.querySelector('td button') && !(${button('Add row')}) && !(${button('Edit')})`
+    check('there is nothing to edit, add or delete', await tab.run(quiet))
+    check('numbers are still on the right', await tab.run(`getComputedStyle(${cell(0, 'price')}.firstChild).textAlign === 'right'`))
+    await tab.picture('read-only')
+    await tab.run(`location.hash = '#/profile'`)
+    await until('the same for an object', () => tab.run(`document.querySelector('tbody').rows[0]?.cells[0].textContent === 'name' && ${quiet}`))
+    await tab.run(`location.hash = '#/orders'`)
+    await until('an empty list does not ask for rows', () => tab.run(`document.getElementById('note').textContent === 'No rows yet.'`))
+    await tab.click(button('Send'))
+    await until('a request that is tried out does wait', () => tab.run(`document.getElementById('answer-status').textContent.startsWith('200')`))
+    check('  for 3 seconds', await tab.run(`parseInt(document.getElementById('answer-status').textContent.split(' in ')[1]) >= 3000`))
+    check('the page has no errors of its own here', tab.problems.length === 0, tab.problems.join('\n'))
+    await tab.close()
+  }
+
   const looks = async ({ say, check, until }) => {
     say('\nother screens')
     for (const [name, size] of [['dark', { dark: true }], ['medium', { width: 1000 }], ['phone', { width: 390, height: 800 }]]) {
@@ -293,7 +343,7 @@ try {
   }
 
   const run = async test => { const one = part(); try { await test(one) } catch (error) { if (error !== STOP) { failed++; one.say(error.stack) } } one.print() }
-  await Promise.all([run(use), run(useLarge)])
+  await Promise.all([run(use), run(useLarge), run(useReadOnly)])
   await run(looks)
 } catch (error) {
   failed++

@@ -5,10 +5,16 @@ priv fn usage_error(args: Vec<str>) -> str {
     ""
 }
 
-test "the file and port are read" {
-    assert parse_args(["db.json"])? == Command.Serve { path: "db.json", port: 3000 }
-    assert parse_args(["db.json", "--port", "4000"])? == Command.Serve { path: "db.json", port: 4000 }
-    assert parse_args(["--port=4000", "db.json"])? == Command.Serve { path: "db.json", port: 4000 }
+test "the file and the options are read" {
+    assert parse_args(["db.json"])? == Command.Serve { options: Options { path: "db.json", port: 3000, host: "127.0.0.1", open_browser: true } }
+    assert parse_args(["db.json", "--port", "4000"])? == Command.Serve { options: Options { path: "db.json", port: 4000 } }
+    assert parse_args(["--port=4000", "db.json"])? == Command.Serve { options: Options { path: "db.json", port: 4000 } }
+    assert parse_args(["--read-only", "db.json", "--no-browser", "--delay", "500"])? == Command.Serve {
+        options: Options { path: "db.json", read_only: true, open_browser: false, delay_ms: 500 }
+    }
+    assert parse_args(["db.json", "--host", "0.0.0.0", "--allow-origin", "https://Example.com/", "--allow-origin=null"])? == Command.Serve {
+        options: Options { path: "db.json", host: "0.0.0.0", origins: ["https://example.com", "null"] }
+    }
     assert parse_args(["--help"])? == Command.Help
     assert parse_args(["--version"])? == Command.Version
 }
@@ -21,4 +27,21 @@ test "wrong commands say what is wrong" {
         assert usage_error(["db.json", "--port", port.clone()]).contains("1 to 65535")
     }
     assert usage_error(["db.json", "--port"]).contains("1 to 65535")
+    for delay in ["", "-1", "30001", "1.5", "soon"] { assert usage_error(["db.json", "--delay", delay.clone()]).contains("0 to 30000") }
+    for host in ["", "my-computer", "::", "1.2.3", "256.0.0.1"] { assert usage_error(["db.json", "--host", host.clone()]).contains("0.0.0.0") }
+    for origin in ["", "*", "example.com", "https://", "https://example.com/shop", "https://*.example.com", "ftp://example.com", "https://me@example.com"] {
+        assert usage_error(["db.json", "--allow-origin", origin.clone()]).contains("https://example.com")
+    }
+    assert usage_error(["db.json", "--read-only=no"]).contains("Unknown option")
+}
+
+test "opening the API to the network prints a warning and the address for a phone" {
+    let resources: Vec<Resource> = [Resource { name: "products", kind: .List, rows: .Some(1) }]
+    let alone = started_message(Options { path: "db.json" }, ["192.168.1.5"], resources)
+    assert alone.contains("http://localhost:3000/products")
+    assert !alone.contains("Warning") && !alone.contains("192.168.1.5")
+    let open = started_message(Options { path: "db.json", host: "0.0.0.0" }, ["192.168.1.5"], resources)
+    assert open.contains("Warning: everyone on your network can see and change this data.")
+    assert open.contains("http://192.168.1.5:3000")
+    assert started_message(Options { path: "db.json", host: "192.168.1.5" }, [], resources).contains("http://192.168.1.5:3000/products")
 }
