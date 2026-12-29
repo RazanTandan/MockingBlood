@@ -193,6 +193,7 @@ mockingblood/
   npm/               the npm package: package.json and run.mjs, which starts the right program
   tools/
     build-windows.ps1  the Windows build for the release
+    build-linux.sh   the Linux build for the release
     pack-npm.mjs     makes the npm package from the built programs
     make-logo.mjs    draws docs/logo.svg and the tab icon
     demo-video/      records docs/demo.mp4 and docs/demo.gif with the real program
@@ -263,11 +264,13 @@ Found while preparing it, and solved:
 
 - A normal Windows build needs `VCRUNTIME140.dll`, which a fresh Windows does not have. `build-windows.ps1` builds it in.
 - Blood uses instructions that processors from before about 2013 do not have. The release builds for Windows and Linux use `BLOOD_CPU=generic`.
+- Blood links Linux programs in a way that needs glibc 2.36, so the first build did not start on Ubuntu 22.04. The trial of the npm package on
+  GitHub caught it. `build-linux.sh` turns that off, and stops if the program needs anything newer than 2.34.
 - On the page, columns changed their width while a number was being edited. They now stay as they are, and `page.mjs` checks it.
 
 Limits found:
 
-- macOS can only be tested by the workflow on GitHub, so not before the first push.
+- macOS can only be tested by the workflow on GitHub. Everything passes there, except that the data page was not tried in a browser.
 - The programs are not signed. Windows and macOS may warn about them. Signing costs money each year.
 - Linux needs glibc 2.34 or newer, so Alpine does not work. There is no program for Linux on ARM or for Macs with an Intel processor.
 - Not tried on a processor from before 2013. The built programs were only searched for the newer instructions.

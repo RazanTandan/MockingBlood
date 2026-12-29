@@ -36,9 +36,7 @@ jobs:
 
       # As in the release, so that it is the same program that gets tested.
       - name: Build
-        env:
-          BLOOD_CPU: generic
-        run: mkdir -p build && cd app && blood build --release -o ../build/mockingblood
+        run: sh tools/build-linux.sh
 
       - name: Compare with json-server's recorded answers
         run: node compare/replay.mjs

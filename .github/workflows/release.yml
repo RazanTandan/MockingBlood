@@ -56,12 +56,9 @@ jobs:
 
       - run: blood test
 
-      # Blood normally uses instructions that processors from before about 2013 do not have. "generic" avoids them.
       - name: Build (Linux)
         if: runner.os == 'Linux'
-        env:
-          BLOOD_CPU: generic
-        run: mkdir -p build && cd app && blood build --release -o ../build/mockingblood
+        run: sh tools/build-linux.sh
 
       - name: Build (macOS)
         if: runner.os == 'macOS'
