@@ -1,0 +1,85 @@
+namespace mockingblood
+
+/// Sends every request to the workers, so that a slow one does not hold up the rest.
+pub layer Routes: http.Exchange needs { Store } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
+        // Every route needs its own number, but `respond` looks at the address itself.
+        let id: u32 = 0
+        for method in [http.Method.Get, .Post, .Put, .Patch, .Delete, .Options] {
+            for pattern in ["/", "/{name}", "/{name}/{id}", "/*other"] {
+                // Encoded, because an ID may contain a slash, sent as %2F.
+                b.add(method, pattern, id, body_plan: .Worker {}, encoding: .Encoded)?
+                id = id + 1
+            }
+        }
+    }
+
+    /// Only reached for addresses that match no route, such as `//products`. The router itself
+    /// answers 400 to broken ones, such as `/products/%ZZ`.
+    fn handle(_meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        http.Outcome.Reply(respond(req))
+    }
+}
+
+pub layer Workers: http.WorkerHandler needs { Store } {
+    fn handle(_meta: http.RequestMeta, mut req: http.Request, _body: http.CompletedBody) -> http.Outcome {
+        http.Outcome.Reply(respond(req))
+    }
+}
+
+/// The answer to one request.
+pub fn respond(req: http.Request) -> http.Response needs { Store } {
+    if !is_local_host(req.header("Host") ?? "") {
+        return error_response(403, "Mockingblood only answers requests addressed to this computer")
+    }
+    // Browsers send the page's address here. Other programs, such as curl, usually do not.
+    let .Some(origin) = req.header("Origin") else { return answer(req) }
+    if !is_local_origin(origin) {
+        return error_response(403, "Pages from $origin may not use this API, only pages on this computer")
+    }
+    answer(req)
+        .with_header("Access-Control-Allow-Origin", origin)
+        .with_header("Access-Control-Allow-Methods", "GET, HEAD, PUT, PATCH, POST, DELETE")
+        .with_header("Access-Control-Allow-Headers", req.header("Access-Control-Request-Headers") ?? "content-type")
+        .with_header("Vary", "Origin")
+}
+
+priv fn answer(req: http.Request) -> http.Response needs { Store } {
+    match req.method() {
+        .Options => http.Response.empty(204)
+        .Get | .Head => answer_get(std.text.from_utf8_lossy(req.path()))
+        .Trace | .Connect | .Query => not_found()
+        _ => error_response(405, "Mockingblood cannot change data yet").with_header("Allow", "GET, HEAD, OPTIONS")
+    }
+}
+
+priv fn answer_get(path: str) -> http.Response needs { Store } {
+    if path == "/" { return http.Response.text(200, index_text(Store.resources())) }
+    match Store.find(path) {
+        .Json { text } | .Text { text } => json_response(200, text)
+        .Missing => not_found()
+        .BadAddress => error_response(400, "Bad Request")
+    }
+}
+
+/// The list of resources at `/`, until the data page takes its place.
+pub fn index_text(resources: Vec<Resource>) -> str {
+    let text = "Mockingblood is running.\n\n"
+    if resources.is_empty() { text.push("The file has no resources yet.\n") }
+    for resource in resources {
+        text.push("/${resource.name}")
+        if resource.rows is .Some(rows) { text.push(if rows == 1 { "  (1 row)" } else { "  ($rows rows)" }) }
+        text.push("\n")
+    }
+    text
+}
+
+priv fn not_found() -> http.Response { error_response(404, "Not Found") }
+
+priv fn error_response(status: u16, message: str) -> http.Response {
+    json_response(status, "{\n  \"error\": ${std.json.encode(message)}\n}")
+}
+
+priv fn json_response(status: u16, json: str) -> http.Response {
+    http.Response.text(status, json.clone()).with_content_type("application/json")
+}

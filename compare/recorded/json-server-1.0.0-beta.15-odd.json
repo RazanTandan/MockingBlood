@@ -1,0 +1,583 @@
+{
+  "recordedFrom": "json-server 1.0.0-beta.15",
+  "node": "v24.12.0",
+  "seed": "{\n  \"$schema\": \"./node_modules/json-server/schema.json\",\n  \"nothing\": null,\n  \"text\": \"hello\",\n  \"on\": true,\n  \"ids\": [ { \"id\": 0, \"n\": \"zero\" }, { \"id\": 1.5, \"n\": \"decimal\" }, { \"id\": \"\", \"n\": \"empty text\" }, { \"id\": null, \"n\": \"null\" }, { \"id\": true, \"n\": \"bool\" }, { \"id\": \"a/b\", \"n\": \"slash\" }, { \"id\": \"a b\", \"n\": \"space\" }, { \"id\": \"x\", \"n\": \"first\" }, { \"id\": \"x\", \"n\": \"second\" } ],\n  \"café menu\": [ { \"id\": \"1\", \"n\": \"é 😀 \\\" \\\\ \\n </script>\" } ],\n  \"nested\": { \"list\": [ { \"id\": \"1\" }, { \"a\": 1 } ], \"deep\": { \"x\": [] , \"y\": {} } }\n}\n",
+  "scenarios": {
+    "odd": {
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/$schema"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/nothing"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"4-K+iMpCQsduglOsYkdIUQZQMtaDM\"",
+              "Content-Length": "4"
+            },
+            "body": "null"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/text"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"5-qvTGHdzF6KLavt4PO0gs2a6pQ00\"",
+              "Content-Length": "5"
+            },
+            "body": "hello"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/on"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"4-X/5TO4MPCKAyY0ipFgr6/IraRNs\"",
+              "Content-Length": "4"
+            },
+            "body": "true"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/plain"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/plain/3"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/plain/1"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/ids"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"17f-tYUzfWjuXBhbUiP3Mcu4TppY6Is\"",
+              "Content-Length": "383"
+            },
+            "body": "[\n  {\n    \"id\": \"0\",\n    \"n\": \"zero\"\n  },\n  {\n    \"id\": \"1.5\",\n    \"n\": \"decimal\"\n  },\n  {\n    \"id\": \"\",\n    \"n\": \"empty text\"\n  },\n  {\n    \"id\": null,\n    \"n\": \"null\"\n  },\n  {\n    \"id\": true,\n    \"n\": \"bool\"\n  },\n  {\n    \"id\": \"a/b\",\n    \"n\": \"slash\"\n  },\n  {\n    \"id\": \"a b\",\n    \"n\": \"space\"\n  },\n  {\n    \"id\": \"x\",\n    \"n\": \"first\"\n  },\n  {\n    \"id\": \"x\",\n    \"n\": \"second\"\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/ids/0"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1e-m2Bm1tyDOhZdifGAOtY/3FFF5do\"",
+              "Content-Length": "30"
+            },
+            "body": "{\n  \"id\": \"0\",\n  \"n\": \"zero\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/ids/1.5"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"23-98R72JurpbCGCFNGytAmX9SP+/4\"",
+              "Content-Length": "35"
+            },
+            "body": "{\n  \"id\": \"1.5\",\n  \"n\": \"decimal\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/ids/null"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/ids/true"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/ids/a%2Fb"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"21-qescOYMSyqUKWUmz+6DQ3j4Rg+A\"",
+              "Content-Length": "33"
+            },
+            "body": "{\n  \"id\": \"a/b\",\n  \"n\": \"slash\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/ids/a%20b"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"21-HUCRt3ryRWNvtlvp7gH4wYfq4HI\"",
+              "Content-Length": "33"
+            },
+            "body": "{\n  \"id\": \"a b\",\n  \"n\": \"space\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/ids/a+b"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/ids/x"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1f-zI3kh5F6VeGbhh9RRI8JyKfzIVA\"",
+              "Content-Length": "31"
+            },
+            "body": "{\n  \"id\": \"x\",\n  \"n\": \"first\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/caf%C3%A9%20menu"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"40-LqV18YzfHf9VQBGaKbematl5Cwg\"",
+              "Content-Length": "64"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"n\": \"é 😀 \\\" \\\\ \\n </script>\"\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/caf%C3%A9%20menu/1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"34-eAf1aIVRdnxuIHO/LAcLO0sBBCc\"",
+              "Content-Length": "52"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"n\": \"é 😀 \\\" \\\\ \\n </script>\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/nested"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"73-kb90Cd9nBlwA3pnZvm/1uK5lP1U\"",
+              "Content-Length": "115"
+            },
+            "body": "{\n  \"list\": [\n    {\n      \"id\": \"1\"\n    },\n    {\n      \"a\": 1\n    }\n  ],\n  \"deep\": {\n    \"x\": [],\n    \"y\": {}\n  }\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/nested/list"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/nested/deep"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "//ids"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "text/plain; charset=utf-8",
+              "X-Content-Type-Options": "nosniff",
+              "Transfer-Encoding": "chunked"
+            },
+            "body": "Not Found"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/ids//0"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/ids/%ZZ"
+          },
+          "answer": {
+            "status": 400,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "text/plain; charset=utf-8",
+              "etag": "W/\"b-EFiDB1U+dmqzx9Mo2UjcZ1SJPO8\"",
+              "Content-Length": "11"
+            },
+            "body": "Bad Request"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/ids/"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"17f-tYUzfWjuXBhbUiP3Mcu4TppY6Is\"",
+              "Content-Length": "383"
+            },
+            "body": "[\n  {\n    \"id\": \"0\",\n    \"n\": \"zero\"\n  },\n  {\n    \"id\": \"1.5\",\n    \"n\": \"decimal\"\n  },\n  {\n    \"id\": \"\",\n    \"n\": \"empty text\"\n  },\n  {\n    \"id\": null,\n    \"n\": \"null\"\n  },\n  {\n    \"id\": true,\n    \"n\": \"bool\"\n  },\n  {\n    \"id\": \"a/b\",\n    \"n\": \"slash\"\n  },\n  {\n    \"id\": \"a b\",\n    \"n\": \"space\"\n  },\n  {\n    \"id\": \"x\",\n    \"n\": \"first\"\n  },\n  {\n    \"id\": \"x\",\n    \"n\": \"second\"\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/ids/?"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"17f-tYUzfWjuXBhbUiP3Mcu4TppY6Is\"",
+              "Content-Length": "383"
+            },
+            "body": "[\n  {\n    \"id\": \"0\",\n    \"n\": \"zero\"\n  },\n  {\n    \"id\": \"1.5\",\n    \"n\": \"decimal\"\n  },\n  {\n    \"id\": \"\",\n    \"n\": \"empty text\"\n  },\n  {\n    \"id\": null,\n    \"n\": \"null\"\n  },\n  {\n    \"id\": true,\n    \"n\": \"bool\"\n  },\n  {\n    \"id\": \"a/b\",\n    \"n\": \"slash\"\n  },\n  {\n    \"id\": \"a b\",\n    \"n\": \"space\"\n  },\n  {\n    \"id\": \"x\",\n    \"n\": \"first\"\n  },\n  {\n    \"id\": \"x\",\n    \"n\": \"second\"\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/ids?"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"17f-tYUzfWjuXBhbUiP3Mcu4TppY6Is\"",
+              "Content-Length": "383"
+            },
+            "body": "[\n  {\n    \"id\": \"0\",\n    \"n\": \"zero\"\n  },\n  {\n    \"id\": \"1.5\",\n    \"n\": \"decimal\"\n  },\n  {\n    \"id\": \"\",\n    \"n\": \"empty text\"\n  },\n  {\n    \"id\": null,\n    \"n\": \"null\"\n  },\n  {\n    \"id\": true,\n    \"n\": \"bool\"\n  },\n  {\n    \"id\": \"a/b\",\n    \"n\": \"slash\"\n  },\n  {\n    \"id\": \"a b\",\n    \"n\": \"space\"\n  },\n  {\n    \"id\": \"x\",\n    \"n\": \"first\"\n  },\n  {\n    \"id\": \"x\",\n    \"n\": \"second\"\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/%69ds/0"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1e-m2Bm1tyDOhZdifGAOtY/3FFF5do\"",
+              "Content-Length": "30"
+            },
+            "body": "{\n  \"id\": \"0\",\n  \"n\": \"zero\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/nothing/1"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/text/1"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        }
+      ],
+      "fileAfter": "(unchanged)"
+    }
+  },
+  "note": "Recorded on Windows 11 on 2026-12-29, like the main recording, with unusual data and addresses. The `plain` addresses name nothing here: json-server 1.0.0-beta.15 stops at start when a list holds plain values."
+}

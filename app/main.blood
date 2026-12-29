@@ -1,0 +1,142 @@
+namespace mockingblood
+
+const VERSION: str = "0.1.0"
+const DEFAULT_PORT: u16 = 3000
+
+/// More workers than any browser asks for at once.
+const WORKERS: u64 = 64
+const LARGEST_REQUEST_BYTES: u64 = 1024 * 1024
+
+const USAGE: str = "Usage: mockingblood <file.json> [--port <number>]
+
+Serves the data in a JSON file as a REST API.
+
+  --port <number>   Port to serve on (3000 unless given)
+  --help            Show this message
+  --version         Show the version"
+
+/// What `mockingblood` was asked to do.
+@derive(Eq, Show)
+pub enum Command {
+    Serve { path: str, port: u16 }
+    Help
+    Version
+}
+
+@derive(Eq, Show)
+pub struct UsageError {
+    pub message: str
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        let command = parse_args(std.os.args()) catch {
+            UsageError { message } => {
+                std.sys.Stdio.eprintln("$message\n\n$USAGE")
+                return 2
+            }
+        }
+        match command {
+            .Help => {
+                std.sys.Stdio.write_out("$USAGE\n") ?? ()
+                0
+            }
+            .Version => {
+                std.sys.Stdio.write_out("mockingblood $VERSION\n") ?? ()
+                0
+            }
+            .Serve { path, port } => {
+                let data = load(path) catch {
+                    LoadError { message } => {
+                        std.sys.Stdio.eprintln(message)
+                        return 1
+                    }
+                }
+                provide { Store.Loaded(data), Workers, http.SseHub.None } { serve(path, port) }
+            }
+        }
+    }
+}
+
+/// Serves until Ctrl+C.
+priv fn serve(path: str, port: u16) -> u8 needs { Store, http.WorkerHandler, http.SseHub, std.tasks.Tasks, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Stdio } {
+    let config = http.ServerConfig { port, config: http.Config { max_body: LARGEST_REQUEST_BYTES } }
+    let (server, handle) = http.BoundServer.bind(move config) catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln(port_in_use_message(port))
+            return 1
+        }
+    }
+    defer handle.release()
+    let workers = std.num.min(WORKERS, http.WorkerPool.max_workers())
+    let pool = http.WorkerPool.new(http.WorkerConfig { workers }) catch {
+        http.WorkerLimitExceeded { .. } => {
+            server.close()
+            std.sys.Stdio.eprintln("Could not start the workers. This is a bug in Mockingblood.")
+            return 1
+        }
+    }
+    defer pool.release()
+    std.sys.Stdio.eprintln(started_message(path, port, Store.resources()))
+    let problem: str = scope {
+        let working = fork { pool.run() }
+        let ended: str = try {
+            provide { http.WorkerLane.FromPool(pool), Routes, http.Ticker.None, http.PipeLane.None } { server.run()? }
+            ""
+        } catch {
+            std.sys.IoError { .. } => "The server stopped because of a network error."
+            conflict => "Mockingblood's own routes conflict. This is a bug in Mockingblood: $conflict"
+        }
+        pool.close()
+        let _ = std.tasks.Task.join(move working)
+        ended
+    }
+    if problem.is_empty() { return 0 }
+    std.sys.Stdio.eprintln(problem)
+    1
+}
+
+/// Reads `<file.json> [--port <number>]`.
+pub fn parse_args(args: Vec<str>) -> Command fails { UsageError } {
+    let path: Option<str> = .None
+    let port = DEFAULT_PORT
+    let i: u64 = 0
+    while i < args.len() {
+        let arg = args[i]
+        if arg == "--help" || arg == "-h" { return .Help }
+        if arg == "--version" { return .Version }
+        if arg == "--port" || arg == "-p" {
+            i = i + 1
+            port = parse_port(args.get(i) ?? "")?
+        } else if arg.starts_with("--port=") {
+            port = parse_port(arg[7..arg.len()])?
+        } else if arg.starts_with("-") {
+            fail UsageError { message: "Unknown option: $arg" }
+        } else if path is .Some(_) {
+            fail UsageError { message: "Give one file. There is no use for: $arg" }
+        } else {
+            path = .Some(arg.clone())
+        }
+        i = i + 1
+    }
+    let .Some(file) = move path else { fail UsageError { message: "Give the JSON file to serve." } }
+    .Serve { path: file, port }
+}
+
+priv fn parse_port(text: str) -> u16 fails { UsageError } {
+    let port = std.num.parse_u16(text) ?? 0
+    if port == 0 { fail UsageError { message: "--port needs a number from 1 to 65535." } }
+    port
+}
+
+pub fn started_message(path: str, port: u16, resources: Vec<Resource>) -> str {
+    let text = "Mockingblood is serving $path  (Ctrl+C stops it)\n"
+    for resource in resources { text.push("\n  http://localhost:$port/${resource.name}") }
+    if resources.is_empty() { text.push("\n  The file has no resources yet.") }
+    text
+}
+
+pub fn port_in_use_message(port: u16) -> str {
+    let other = if port == 65535 { port - 1 } else { port + 1 }
+    "Could not serve on port $port. Is another program using it, such as another mockingblood? Try --port $other."
+}

@@ -1,0 +1,34 @@
+namespace mockingblood
+
+// Who may use the API: programs and pages on this computer. Any website you visit can make your
+// browser send requests to this computer, so without these checks it could read or change your data.
+
+/// Whether a request was addressed to this computer, on any port. This stops a website from
+/// reaching the API through a domain name of its own that points at 127.0.0.1 (DNS rebinding).
+pub fn is_local_host(host: str) -> bool {
+    let name = host_name(host)
+    // 10.0.2.2 is how an app in the Android emulator addresses the computer it runs on.
+    is_this_computer(name) || name == "10.0.2.2"
+}
+
+/// Whether the page that sent a request is on this computer, on any port.
+pub fn is_local_origin(origin: str) -> bool {
+    let host = std.text.strip_prefix(origin, "http://") ?? (std.text.strip_prefix(origin, "https://") ?? "")
+    is_this_computer(host_name(host))
+}
+
+priv fn is_this_computer(name: str) -> bool {
+    name == "localhost" || name == "127.0.0.1" || name == "[::1]"
+}
+
+/// `localhost` from `localhost:3000`. Empty when the port is not a number.
+priv fn host_name(host: str) -> str {
+    let lower = std.text.lower(host)
+    let after_name = if lower.starts_with("[") { (lower.find("]") ?? 0) + 1 } else { lower.find(":") ?? lower.len() }
+    let rest = lower[after_name..lower.len()]
+    if rest.len() > 0 {
+        if !rest.starts_with(":") { return "" }
+        let _ = std.num.parse_u16(rest[1..rest.len()]) catch { std.Malformed { .. } | std.Overflow { .. } => return "" }
+    }
+    lower[0..after_name].clone()
+}

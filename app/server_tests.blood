@@ -1,0 +1,107 @@
+namespace mockingblood
+
+const DB: str = r#"{ "products": [{ "id": "1", "name": "Shoes" }], "profile": { "name": "Shop" }, "motto": "hello" }"#
+const NOT_FOUND: str = "{\n  \"error\": \"Not Found\"\n}"
+
+priv fn send(req: http.TestReq) -> http.TestRes needs { std.sys.Random } {
+    let data = parse_data(DB) ?? .Null
+    provide { Store.Loaded(data), Routes } { http.call_exchange(req) }
+}
+
+priv fn get(path: str) -> http.TestReq { http.TestReq.get(path).host("localhost:3000") }
+
+priv fn header(r: http.TestRes, name: str) -> str {
+    for (key, value) in r.headers { if std.text.eq_ignore_ascii_case(key, name) { return value.clone() } }
+    ""
+}
+
+priv fn body(r: http.TestRes) -> str { std.text.from_utf8_lossy(r.body) }
+
+test "rows, lists and objects are answered as JSON" {
+    provide { std.sys.Random.Live } {
+        let row = send(get("/products/1"))
+        assert row.status == 200
+        assert header(row, "Content-Type") == "application/json"
+        assert body(row) == "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\"\n}"
+        assert send(get("/products")).status == 200
+        assert send(get("/products?anything=1")).status == 200
+        assert body(send(get("/profile"))) == "{\n  \"name\": \"Shop\"\n}"
+        assert body(send(get("/motto"))) == "hello"
+    }
+}
+
+test "an ID may contain a slash or a space" {
+    provide { std.sys.Random.Live } {
+        let data = parse_data(r#"{ "a": [{ "id": "x/y" }, { "id": "x y" }, { "id": "é" }] }"#)?
+        provide { Store.Loaded(data), Routes } {
+            for path in ["/a/x%2Fy", "/a/x%20y", "/a/%C3%A9"] {
+                assert http.call_exchange(get(path)).status == 200
+            }
+        }
+    }
+}
+
+test "missing and broken addresses are errors" {
+    provide { std.sys.Random.Live } {
+        for path in ["/products/9", "/nope", "/products/1/x", "//products", "/a/b/c/d"] {
+            let r = send(get(path))
+            assert r.status == 404
+            assert body(r) == NOT_FOUND
+        }
+        assert send(get("/products/%ZZ")).status == 400
+    }
+}
+
+test "the start page lists the resources" {
+    provide { std.sys.Random.Live } {
+        assert body(send(get("/"))) == "Mockingblood is running.\n\n/products  (1 row)\n/profile\n/motto\n"
+    }
+}
+
+test "requests for another host are refused" {
+    provide { std.sys.Random.Live } {
+        assert send(http.TestReq.get("/products").host("evil.example")).status == 403
+    }
+}
+
+test "pages on this computer may use the API" {
+    provide { std.sys.Random.Live } {
+        let r = send(get("/products").header("Origin", "http://localhost:5173"))
+        assert r.status == 200
+        assert header(r, "Access-Control-Allow-Origin") == "http://localhost:5173"
+        assert header(r, "Vary") == "Origin"
+        let missing = send(get("/nope").header("Origin", "http://localhost:5173"))
+        assert header(missing, "Access-Control-Allow-Origin") == "http://localhost:5173"
+    }
+}
+
+test "other websites may not" {
+    provide { std.sys.Random.Live } {
+        for origin in ["https://evil.example", "null"] {
+            let r = send(get("/products").header("Origin", origin))
+            assert r.status == 403
+            assert header(r, "Access-Control-Allow-Origin") == ""
+            assert !body(r).contains("Shoes")
+        }
+        let asking = http.TestReq.options("/products").host("localhost:3000").header("Origin", "https://evil.example")
+        assert send(asking).status == 403
+    }
+}
+
+test "a browser's question before a request is answered" {
+    provide { std.sys.Random.Live } {
+        let r = send(http.TestReq.options("/products").host("localhost:3000").header("Origin", "http://localhost:5173")
+            .header("Access-Control-Request-Method", "POST").header("Access-Control-Request-Headers", "content-type,x-token"))
+        assert r.status == 204
+        assert header(r, "Access-Control-Allow-Methods").contains("POST")
+        assert header(r, "Access-Control-Allow-Headers") == "content-type,x-token"
+    }
+}
+
+test "changing data is refused for now" {
+    provide { std.sys.Random.Live } {
+        let r = send(http.TestReq.post("/products").host("localhost:3000").body_text("{}"))
+        assert r.status == 405
+        assert header(r, "Allow") == "GET, HEAD, OPTIONS"
+    }
+}

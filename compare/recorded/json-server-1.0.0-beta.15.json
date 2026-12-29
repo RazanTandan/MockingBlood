@@ -1,0 +1,3120 @@
+{
+  "recordedFrom": "json-server 1.0.0-beta.15",
+  "node": "v24.12.0",
+  "seed": "{\n  \"products\": [\n    { \"id\": \"1\", \"name\": \"Shoes\", \"price\": 50, \"tags\": [\"a\", \"b\"], \"maker\": { \"name\": \"sam\", \"city\": \"Oslo\" } },\n    { \"id\": \"2\", \"name\": \"Bag\", \"price\": 30, \"tags\": [], \"maker\": { \"name\": \"kim\", \"city\": \"Rome\" } },\n    { \"id\": \"3\", \"name\": \"red shoelace\", \"price\": 5.50, \"inStock\": true, \"maker\": { \"name\": \"sam\", \"city\": \"Bonn\" } },\n    { \"id\": \"4\", \"name\": \"Hat\", \"price\": 50, \"inStock\": false, \"note\": null }\n  ],\n  \"numbers\": [ { \"id\": 7, \"name\": \"numeric id\" }, { \"name\": \"no id\" } ],\n  \"empty\": [],\n  \"profile\": { \"name\": \"My shop\", \"open\": true, \"big\": 12345678901234567890, \"exact\": 1.0 },\n  \"version\": 3\n}\n",
+  "scenarios": {
+    "read": {
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-LibIdZFNWiESTUusRsa6rPLWlBQ\"",
+              "Content-Length": "561"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8b-RpTYqS9PistO8FYqy49CAP/jSbQ\"",
+              "Content-Length": "139"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 50,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"sam\",\n    \"city\": \"Oslo\"\n  }\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/99"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/nothing"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/nothing/1"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/profile"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"54-J8NmaN11GyokmJUUInP5JRiQ/zM\"",
+              "Content-Length": "84"
+            },
+            "body": "{\n  \"name\": \"My shop\",\n  \"open\": true,\n  \"big\": 12345678901234567000,\n  \"exact\": 1\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/profile/name"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/empty"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/version"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1-d95o2uzYI7q7tY7bHI4U1xBug7s\"",
+              "Content-Length": "1"
+            },
+            "body": "3"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/numbers"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"69-RNRlbAwF2Q/xK2WPIBIh/p4MHKg\"",
+              "Content-Length": "105"
+            },
+            "body": "[\n  {\n    \"id\": \"7\",\n    \"name\": \"numeric id\"\n  },\n  {\n    \"name\": \"no id\",\n    \"id\": \"R1fGpaajybA\"\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/numbers/7"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"27-eFVrGpJaVqrstNL2LaH2J4Nro/A\"",
+              "Content-Length": "39"
+            },
+            "body": "{\n  \"id\": \"7\",\n  \"name\": \"numeric id\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-LibIdZFNWiESTUusRsa6rPLWlBQ\"",
+              "Content-Length": "561"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/1/"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8b-RpTYqS9PistO8FYqy49CAP/jSbQ\"",
+              "Content-Length": "139"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 50,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"sam\",\n    \"city\": \"Oslo\"\n  }\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/1/extra"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/Products"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/%31"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8b-RpTYqS9PistO8FYqy49CAP/jSbQ\"",
+              "Content-Length": "139"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 50,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"sam\",\n    \"city\": \"Oslo\"\n  }\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/db"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/$schema"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/__proto__"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-vyGp6PvFo4RvsFtPoIWeCReyIC8\"",
+              "Content-Length": "2"
+            },
+            "body": "{}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/constructor"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json"
+            },
+            "body": ""
+          }
+        }
+      ],
+      "fileAfter": "(unchanged)"
+    },
+    "protocol": {
+      "steps": [
+        {
+          "request": {
+            "method": "HEAD",
+            "path": "/products"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-LibIdZFNWiESTUusRsa6rPLWlBQ\""
+            },
+            "body": ""
+          }
+        },
+        {
+          "request": {
+            "method": "HEAD",
+            "path": "/products/99"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\""
+            },
+            "body": ""
+          }
+        },
+        {
+          "request": {
+            "method": "OPTIONS",
+            "path": "/products"
+          },
+          "answer": {
+            "status": 204,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Length": "0"
+            },
+            "body": ""
+          }
+        },
+        {
+          "request": {
+            "method": "OPTIONS",
+            "path": "/products",
+            "headers": {
+              "Origin": "http://localhost:5173",
+              "Access-Control-Request-Method": "POST",
+              "Access-Control-Request-Headers": "content-type,x-token"
+            }
+          },
+          "answer": {
+            "status": 204,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type, x-token",
+              "Content-Length": "0"
+            },
+            "body": ""
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/1",
+            "headers": {
+              "Origin": "http://localhost:5173"
+            }
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8b-RpTYqS9PistO8FYqy49CAP/jSbQ\"",
+              "Content-Length": "139"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 50,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"sam\",\n    \"city\": \"Oslo\"\n  }\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/1",
+            "headers": {
+              "Origin": "https://evil.example"
+            }
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8b-RpTYqS9PistO8FYqy49CAP/jSbQ\"",
+              "Content-Length": "139"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 50,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"sam\",\n    \"city\": \"Oslo\"\n  }\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/1",
+            "headers": {
+              "Host": "evil.example"
+            }
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8b-RpTYqS9PistO8FYqy49CAP/jSbQ\"",
+              "Content-Length": "139"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 50,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"sam\",\n    \"city\": \"Oslo\"\n  }\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "TRACE",
+            "path": "/products"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "text/html; charset=utf-8",
+              "etag": "W/\"1004-e32e+3gcn52gGnNCMsCtntt4K0I\"",
+              "Content-Length": "4100"
+            },
+            "body": "(json-server HTML page, left out)"
+          }
+        }
+      ],
+      "fileAfter": "(unchanged)"
+    },
+    "etag": {
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8b-RpTYqS9PistO8FYqy49CAP/jSbQ\"",
+              "Content-Length": "139"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 50,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"sam\",\n    \"city\": \"Oslo\"\n  }\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/1",
+            "headers": {
+              "If-None-Match": "W/\"8b-RpTYqS9PistO8FYqy49CAP/jSbQ\""
+            }
+          },
+          "answer": {
+            "status": 304,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "etag": "W/\"8b-RpTYqS9PistO8FYqy49CAP/jSbQ\""
+            },
+            "body": ""
+          }
+        }
+      ],
+      "fileAfter": "(unchanged)"
+    },
+    "filter": {
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price:gt=40"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"10c-sIAw0mA9MsHFufwXuMFawQI8Apc\"",
+              "Content-Length": "268"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price:gte=50"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"10c-sIAw0mA9MsHFufwXuMFawQI8Apc\"",
+              "Content-Length": "268"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price:lt=30"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"9c-YHCREWSAxuBrNDiezeYgCQj3JwQ\"",
+              "Content-Length": "156"
+            },
+            "body": "[\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price:lte=30"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"127-WAARb9xE0fJEuZfDuznLxDxv39Q\"",
+              "Content-Length": "295"
+            },
+            "body": "[\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price:eq=50"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"10c-sIAw0mA9MsHFufwXuMFawQI8Apc\"",
+              "Content-Length": "268"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price=50"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"10c-sIAw0mA9MsHFufwXuMFawQI8Apc\"",
+              "Content-Length": "268"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price:ne=50"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"127-WAARb9xE0fJEuZfDuznLxDxv39Q\"",
+              "Content-Length": "295"
+            },
+            "body": "[\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price:in=5.5,30"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"127-WAARb9xE0fJEuZfDuznLxDxv39Q\"",
+              "Content-Length": "295"
+            },
+            "body": "[\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price:gt=abc"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?name:eq=Hat"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"65-7EBqncfgxHHQa1+5180KsiUd7d0\"",
+              "Content-Length": "101"
+            },
+            "body": "[\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?name=hat"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?name:ne=Hat"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1ce-dino9JMp4TAaWqObBA1BqpwTFNI\"",
+              "Content-Length": "462"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?name:contains=shoe"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"143-abpKopk8XDHzPWW4Asjhu8EHM44\"",
+              "Content-Length": "323"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?name:startsWith=SH"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"a9-aEySkw11pyU9FZfpDtuukRPYvUo\"",
+              "Content-Length": "169"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?name:endsWith=e"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"9c-YHCREWSAxuBrNDiezeYgCQj3JwQ\"",
+              "Content-Length": "156"
+            },
+            "body": "[\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?name:gt=C"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a6-KIrlTIsvAX7eJUdDdm18Pcb82I0\"",
+              "Content-Length": "422"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?name:in=Hat,Bag"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"f0-Hj1u/kMfwtbwkIMC8xuQaG+Ad/I\"",
+              "Content-Length": "240"
+            },
+            "body": "[\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?maker.name:eq=sam"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a6-KIrlTIsvAX7eJUdDdm18Pcb82I0\"",
+              "Content-Length": "422"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?maker.name=sam&price:gt=10"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"10c-sIAw0mA9MsHFufwXuMFawQI8Apc\"",
+              "Content-Length": "268"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price:gt=10&price:lt=50"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8d-ckvEqaah1ocZiKowzLhagy+WRao\"",
+              "Content-Length": "141"
+            },
+            "body": "[\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price_gt=40"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"10c-sIAw0mA9MsHFufwXuMFawQI8Apc\"",
+              "Content-Length": "268"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?maker[name]=sam"
+          },
+          "answer": {
+            "status": 500,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "text/plain; charset=utf-8",
+              "X-Content-Type-Options": "nosniff",
+              "Transfer-Encoding": "chunked"
+            },
+            "body": "Invalid character &#39;n&#39; in an index at position 7"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?inStock=true"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"9c-YHCREWSAxuBrNDiezeYgCQj3JwQ\"",
+              "Content-Length": "156"
+            },
+            "body": "[\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?inStock:eq=false"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"65-7EBqncfgxHHQa1+5180KsiUd7d0\"",
+              "Content-Length": "101"
+            },
+            "body": "[\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?note=null"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"65-7EBqncfgxHHQa1+5180KsiUd7d0\"",
+              "Content-Length": "101"
+            },
+            "body": "[\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?note:eq=null"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"65-7EBqncfgxHHQa1+5180KsiUd7d0\"",
+              "Content-Length": "101"
+            },
+            "body": "[\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?missing=1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?missing:ne=1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?missing:gt=1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price:foo=1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-LibIdZFNWiESTUusRsa6rPLWlBQ\"",
+              "Content-Length": "561"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price:contains=5"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?tags:contains=a"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?tags=a"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?id=1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?id:in=1,3"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?id:gt=2"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"ff-xwFyYgup+BRHTDTurumMGaffqsk\"",
+              "Content-Length": "255"
+            },
+            "body": "[\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?name="
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price="
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?name:eq=Hat&name:eq=Bag"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8d-ckvEqaah1ocZiKowzLhagy+WRao\"",
+              "Content-Length": "141"
+            },
+            "body": "[\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_q=1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?q=hat"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?name=red%20shoelace"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"9c-YHCREWSAxuBrNDiezeYgCQj3JwQ\"",
+              "Content-Length": "156"
+            },
+            "body": "[\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?name=red+shoelace"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"9c-YHCREWSAxuBrNDiezeYgCQj3JwQ\"",
+              "Content-Length": "156"
+            },
+            "body": "[\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?name=%ZZ"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        }
+      ],
+      "fileAfter": "(unchanged)"
+    },
+    "sortpage": {
+      "steps": [
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_sort=price"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-dCFjWMBpL5Kj2z4se31jm4FsATE\"",
+              "Content-Length": "561"
+            },
+            "body": "[\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_sort=-price"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-mb+l6h/uz5wuJD679Vj4oLu72rk\"",
+              "Content-Length": "561"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_sort=-price,name"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-dVCQ4ZTZvYH5l5ZQPNV32UsIzR0\"",
+              "Content-Length": "561"
+            },
+            "body": "[\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  },\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_sort=name"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-G5QbSZ56LiYh3sv3JCHgVfPsfmM\"",
+              "Content-Length": "561"
+            },
+            "body": "[\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_sort=maker.name,-price"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-5G9RxjiyTUj+WYv26NIv00tCwGs\"",
+              "Content-Length": "561"
+            },
+            "body": "[\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_sort=missing"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-LibIdZFNWiESTUusRsa6rPLWlBQ\"",
+              "Content-Length": "561"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_sort="
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-LibIdZFNWiESTUusRsa6rPLWlBQ\"",
+              "Content-Length": "561"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_sort=inStock"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-/12PZ0Vc20PlUQkECpxor0Ib8yE\"",
+              "Content-Length": "561"
+            },
+            "body": "[\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  },\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_page=1&_per_page=2"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1c6-9FhQD9ZLBm01lKzunJ44FyT1s7E\"",
+              "Content-Length": "454"
+            },
+            "body": "{\n  \"first\": 1,\n  \"prev\": null,\n  \"next\": 2,\n  \"last\": 2,\n  \"pages\": 2,\n  \"items\": 4,\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": 50,\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Oslo\"\n      }\n    },\n    {\n      \"id\": \"2\",\n      \"name\": \"Bag\",\n      \"price\": 30,\n      \"tags\": [],\n      \"maker\": {\n        \"name\": \"kim\",\n        \"city\": \"Rome\"\n      }\n    }\n  ]\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_page=2&_per_page=2"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"185-8kZhnTC07s/qKKIESoX1Cp5kBOY\"",
+              "Content-Length": "389"
+            },
+            "body": "{\n  \"first\": 1,\n  \"prev\": 1,\n  \"next\": null,\n  \"last\": 2,\n  \"pages\": 2,\n  \"items\": 4,\n  \"data\": [\n    {\n      \"id\": \"3\",\n      \"name\": \"red shoelace\",\n      \"price\": 5.5,\n      \"inStock\": true,\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Bonn\"\n      }\n    },\n    {\n      \"id\": \"4\",\n      \"name\": \"Hat\",\n      \"price\": 50,\n      \"inStock\": false,\n      \"note\": null\n    }\n  ]\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_page=9&_per_page=2"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"185-8kZhnTC07s/qKKIESoX1Cp5kBOY\"",
+              "Content-Length": "389"
+            },
+            "body": "{\n  \"first\": 1,\n  \"prev\": 1,\n  \"next\": null,\n  \"last\": 2,\n  \"pages\": 2,\n  \"items\": 4,\n  \"data\": [\n    {\n      \"id\": \"3\",\n      \"name\": \"red shoelace\",\n      \"price\": 5.5,\n      \"inStock\": true,\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Bonn\"\n      }\n    },\n    {\n      \"id\": \"4\",\n      \"name\": \"Hat\",\n      \"price\": 50,\n      \"inStock\": false,\n      \"note\": null\n    }\n  ]\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_page=0&_per_page=2"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1c6-9FhQD9ZLBm01lKzunJ44FyT1s7E\"",
+              "Content-Length": "454"
+            },
+            "body": "{\n  \"first\": 1,\n  \"prev\": null,\n  \"next\": 2,\n  \"last\": 2,\n  \"pages\": 2,\n  \"items\": 4,\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": 50,\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Oslo\"\n      }\n    },\n    {\n      \"id\": \"2\",\n      \"name\": \"Bag\",\n      \"price\": 30,\n      \"tags\": [],\n      \"maker\": {\n        \"name\": \"kim\",\n        \"city\": \"Rome\"\n      }\n    }\n  ]\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_page=-1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2e8-qA9e6CEoOZB29nAqqIErkaLWF9c\"",
+              "Content-Length": "744"
+            },
+            "body": "{\n  \"first\": 1,\n  \"prev\": null,\n  \"next\": null,\n  \"last\": 1,\n  \"pages\": 1,\n  \"items\": 4,\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": 50,\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Oslo\"\n      }\n    },\n    {\n      \"id\": \"2\",\n      \"name\": \"Bag\",\n      \"price\": 30,\n      \"tags\": [],\n      \"maker\": {\n        \"name\": \"kim\",\n        \"city\": \"Rome\"\n      }\n    },\n    {\n      \"id\": \"3\",\n      \"name\": \"red shoelace\",\n      \"price\": 5.5,\n      \"inStock\": true,\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Bonn\"\n      }\n    },\n    {\n      \"id\": \"4\",\n      \"name\": \"Hat\",\n      \"price\": 50,\n      \"inStock\": false,\n      \"note\": null\n    }\n  ]\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_page=abc"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-LibIdZFNWiESTUusRsa6rPLWlBQ\"",
+              "Content-Length": "561"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_page=1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2e8-qA9e6CEoOZB29nAqqIErkaLWF9c\"",
+              "Content-Length": "744"
+            },
+            "body": "{\n  \"first\": 1,\n  \"prev\": null,\n  \"next\": null,\n  \"last\": 1,\n  \"pages\": 1,\n  \"items\": 4,\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": 50,\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Oslo\"\n      }\n    },\n    {\n      \"id\": \"2\",\n      \"name\": \"Bag\",\n      \"price\": 30,\n      \"tags\": [],\n      \"maker\": {\n        \"name\": \"kim\",\n        \"city\": \"Rome\"\n      }\n    },\n    {\n      \"id\": \"3\",\n      \"name\": \"red shoelace\",\n      \"price\": 5.5,\n      \"inStock\": true,\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Bonn\"\n      }\n    },\n    {\n      \"id\": \"4\",\n      \"name\": \"Hat\",\n      \"price\": 50,\n      \"inStock\": false,\n      \"note\": null\n    }\n  ]\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_per_page=2"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-LibIdZFNWiESTUusRsa6rPLWlBQ\"",
+              "Content-Length": "561"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_page=1&_per_page=0"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"127-2ByJppNCK4TamYwk8kfA7xN1JFQ\"",
+              "Content-Length": "295"
+            },
+            "body": "{\n  \"first\": 1,\n  \"prev\": null,\n  \"next\": 2,\n  \"last\": 4,\n  \"pages\": 4,\n  \"items\": 4,\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": 50,\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Oslo\"\n      }\n    }\n  ]\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_page=1&_per_page=-3"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"127-2ByJppNCK4TamYwk8kfA7xN1JFQ\"",
+              "Content-Length": "295"
+            },
+            "body": "{\n  \"first\": 1,\n  \"prev\": null,\n  \"next\": 2,\n  \"last\": 4,\n  \"pages\": 4,\n  \"items\": 4,\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": 50,\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Oslo\"\n      }\n    }\n  ]\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_page=1&_per_page=abc"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2e8-qA9e6CEoOZB29nAqqIErkaLWF9c\"",
+              "Content-Length": "744"
+            },
+            "body": "{\n  \"first\": 1,\n  \"prev\": null,\n  \"next\": null,\n  \"last\": 1,\n  \"pages\": 1,\n  \"items\": 4,\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": 50,\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Oslo\"\n      }\n    },\n    {\n      \"id\": \"2\",\n      \"name\": \"Bag\",\n      \"price\": 30,\n      \"tags\": [],\n      \"maker\": {\n        \"name\": \"kim\",\n        \"city\": \"Rome\"\n      }\n    },\n    {\n      \"id\": \"3\",\n      \"name\": \"red shoelace\",\n      \"price\": 5.5,\n      \"inStock\": true,\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Bonn\"\n      }\n    },\n    {\n      \"id\": \"4\",\n      \"name\": \"Hat\",\n      \"price\": 50,\n      \"inStock\": false,\n      \"note\": null\n    }\n  ]\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_page=1.5&_per_page=2"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1c6-9FhQD9ZLBm01lKzunJ44FyT1s7E\"",
+              "Content-Length": "454"
+            },
+            "body": "{\n  \"first\": 1,\n  \"prev\": null,\n  \"next\": 2,\n  \"last\": 2,\n  \"pages\": 2,\n  \"items\": 4,\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": 50,\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Oslo\"\n      }\n    },\n    {\n      \"id\": \"2\",\n      \"name\": \"Bag\",\n      \"price\": 30,\n      \"tags\": [],\n      \"maker\": {\n        \"name\": \"kim\",\n        \"city\": \"Rome\"\n      }\n    }\n  ]\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_sort=-price&_page=1&_per_page=2&price:gt=10"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"198-KOIssLzdErwJAJENPx55vnmN5A0\"",
+              "Content-Length": "408"
+            },
+            "body": "{\n  \"first\": 1,\n  \"prev\": null,\n  \"next\": 2,\n  \"last\": 2,\n  \"pages\": 2,\n  \"items\": 3,\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": 50,\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Oslo\"\n      }\n    },\n    {\n      \"id\": \"4\",\n      \"name\": \"Hat\",\n      \"price\": 50,\n      \"inStock\": false,\n      \"note\": null\n    }\n  ]\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?price:gt=1000&_page=1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"67-8FoKgECsqJ3klCZM1hTXW+lu/iI\"",
+              "Content-Length": "103"
+            },
+            "body": "{\n  \"first\": 1,\n  \"prev\": null,\n  \"next\": null,\n  \"last\": 1,\n  \"pages\": 1,\n  \"items\": 0,\n  \"data\": []\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_start=1&_end=2"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_limit=1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2-l9Fw4VUO7kr8CvBlt4zaMCqXZ0w\"",
+              "Content-Length": "2"
+            },
+            "body": "[]"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products?_page=1&_limit=2"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"67-8FoKgECsqJ3klCZM1hTXW+lu/iI\"",
+              "Content-Length": "103"
+            },
+            "body": "{\n  \"first\": 1,\n  \"prev\": null,\n  \"next\": null,\n  \"last\": 1,\n  \"pages\": 1,\n  \"items\": 0,\n  \"data\": []\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/empty?_page=1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"67-8FoKgECsqJ3klCZM1hTXW+lu/iI\"",
+              "Content-Length": "103"
+            },
+            "body": "{\n  \"first\": 1,\n  \"prev\": null,\n  \"next\": null,\n  \"last\": 1,\n  \"pages\": 1,\n  \"items\": 0,\n  \"data\": []\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/profile?name=x"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"54-J8NmaN11GyokmJUUInP5JRiQ/zM\"",
+              "Content-Length": "84"
+            },
+            "body": "{\n  \"name\": \"My shop\",\n  \"open\": true,\n  \"big\": 12345678901234567000,\n  \"exact\": 1\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/1?name=x"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8b-RpTYqS9PistO8FYqy49CAP/jSbQ\"",
+              "Content-Length": "139"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 50,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"sam\",\n    \"city\": \"Oslo\"\n  }\n}"
+          }
+        }
+      ],
+      "fileAfter": "(unchanged)"
+    },
+    "post": {
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/products",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"name\":\"Sock\",\"price\":3}"
+          },
+          "answer": {
+            "status": 201,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"39-6XOruPz8LVyoG9+n4HITpWcgKjU\"",
+              "Content-Length": "57"
+            },
+            "body": "{\n  \"name\": \"Sock\",\n  \"price\": 3,\n  \"id\": \"VxFuA-oc2kg\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/products",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"name\":\"Own id\",\"id\":\"77\"}"
+          },
+          "answer": {
+            "status": 201,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2d-BGIr8v6cmbr7jEM+OMUB5cVN6Jk\"",
+              "Content-Length": "45"
+            },
+            "body": "{\n  \"name\": \"Own id\",\n  \"id\": \"iPqdRxnRgr8\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/products",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"id\":\"1\",\"name\":\"Duplicate\"}"
+          },
+          "answer": {
+            "status": 201,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"30-6vL7xYIUpM0LfJjY/Bfs88WezMA\"",
+              "Content-Length": "48"
+            },
+            "body": "{\n  \"id\": \"j_y19KkcznY\",\n  \"name\": \"Duplicate\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/products",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"id\":88,\"name\":\"Number id\"}"
+          },
+          "answer": {
+            "status": 201,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"30-4jVbV7aQtMi2haS9x09zlabJv/g\"",
+              "Content-Length": "48"
+            },
+            "body": "{\n  \"id\": \"ETktgcBSmtE\",\n  \"name\": \"Number id\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/88"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/products",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{}"
+          },
+          "answer": {
+            "status": 201,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"19-NFv8X6NiMxFieR8cKgUCwo8ctgA\"",
+              "Content-Length": "25"
+            },
+            "body": "{\n  \"id\": \"WkqugIwgDso\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/products",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": ""
+          },
+          "answer": {
+            "status": 201,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"19-7MBYeTj3nh0m4fEWT39NNIFoISk\"",
+              "Content-Length": "25"
+            },
+            "body": "{\n  \"id\": \"pBn12RRYUt0\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/nothing",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"a\":1}"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/profile",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"a\":1}"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/products/1",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"a\":1}"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/products",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "[{\"name\":\"in a list\"}]"
+          },
+          "answer": {
+            "status": 400,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2b-oMxcujYMlckIMaeQYqFg2fuT6v0\"",
+              "Content-Length": "43"
+            },
+            "body": "{\n  \"error\": \"Body must be a JSON object\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"32c-L8rKfXly32p7AQYAg28jTnqnczg\"",
+              "Content-Length": "812"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  },\n  {\n    \"name\": \"Sock\",\n    \"price\": 3,\n    \"id\": \"VxFuA-oc2kg\"\n  },\n  {\n    \"id\": \"j_y19KkcznY\",\n    \"name\": \"Duplicate\"\n  },\n  {\n    \"id\": \"ETktgcBSmtE\",\n    \"name\": \"Number id\"\n  },\n  {\n    \"id\": \"WkqugIwgDso\"\n  },\n  {\n    \"id\": \"pBn12RRYUt0\"\n  }\n]"
+          }
+        }
+      ],
+      "fileAfter": "{\n  \"products\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": 50,\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Oslo\"\n      }\n    },\n    {\n      \"id\": \"2\",\n      \"name\": \"Bag\",\n      \"price\": 30,\n      \"tags\": [],\n      \"maker\": {\n        \"name\": \"kim\",\n        \"city\": \"Rome\"\n      }\n    },\n    {\n      \"id\": \"3\",\n      \"name\": \"red shoelace\",\n      \"price\": 5.5,\n      \"inStock\": true,\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Bonn\"\n      }\n    },\n    {\n      \"id\": \"4\",\n      \"name\": \"Hat\",\n      \"price\": 50,\n      \"inStock\": false,\n      \"note\": null\n    },\n    {\n      \"name\": \"Sock\",\n      \"price\": 3,\n      \"id\": \"VxFuA-oc2kg\"\n    },\n    {\n      \"id\": \"j_y19KkcznY\",\n      \"name\": \"Duplicate\"\n    },\n    {\n      \"id\": \"ETktgcBSmtE\",\n      \"name\": \"Number id\"\n    },\n    {\n      \"id\": \"WkqugIwgDso\"\n    },\n    {\n      \"id\": \"pBn12RRYUt0\"\n    }\n  ],\n  \"numbers\": [\n    {\n      \"id\": \"7\",\n      \"name\": \"numeric id\"\n    },\n    {\n      \"name\": \"no id\",\n      \"id\": \"XRSm1pmCpQo\"\n    }\n  ],\n  \"empty\": [],\n  \"profile\": {\n    \"name\": \"My shop\",\n    \"open\": true,\n    \"big\": 12345678901234567000,\n    \"exact\": 1\n  },\n  \"version\": 3,\n  \"$schema\": \"./node_modules/json-server/schema.json\"\n}"
+    },
+    "badjson": {
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/products",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"name\": "
+          },
+          "answer": {
+            "status": 500,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "text/plain; charset=utf-8",
+              "X-Content-Type-Options": "nosniff",
+              "Transfer-Encoding": "chunked"
+            },
+            "body": "Unexpected end of JSON input"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"231-LibIdZFNWiESTUusRsa6rPLWlBQ\"",
+              "Content-Length": "561"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/products/1",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{bad}"
+          },
+          "answer": {
+            "status": 500,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "text/plain; charset=utf-8",
+              "X-Content-Type-Options": "nosniff",
+              "Transfer-Encoding": "chunked"
+            },
+            "body": "Expected property name or &#39;}&#39; in JSON at position 1 (line 1 column 2)"
+          }
+        },
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/products/1",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "nope"
+          },
+          "answer": {
+            "status": 500,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "text/plain; charset=utf-8",
+              "X-Content-Type-Options": "nosniff",
+              "Transfer-Encoding": "chunked"
+            },
+            "body": "Unexpected token &#39;o&#39;, &quot;nope&quot; is not valid JSON"
+          }
+        },
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/products/2",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "\"text\""
+          },
+          "answer": {
+            "status": 400,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2b-oMxcujYMlckIMaeQYqFg2fuT6v0\"",
+              "Content-Length": "43"
+            },
+            "body": "{\n  \"error\": \"Body must be a JSON object\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/products/2",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "null"
+          },
+          "answer": {
+            "status": 400,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2b-oMxcujYMlckIMaeQYqFg2fuT6v0\"",
+              "Content-Length": "43"
+            },
+            "body": "{\n  \"error\": \"Body must be a JSON object\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8b-RpTYqS9PistO8FYqy49CAP/jSbQ\"",
+              "Content-Length": "139"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 50,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"sam\",\n    \"city\": \"Oslo\"\n  }\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/2"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"75-iHBYWVjm1KlGpSL1DE0KviQebIY\"",
+              "Content-Length": "117"
+            },
+            "body": "{\n  \"id\": \"2\",\n  \"name\": \"Bag\",\n  \"price\": 30,\n  \"tags\": [],\n  \"maker\": {\n    \"name\": \"kim\",\n    \"city\": \"Rome\"\n  }\n}"
+          }
+        }
+      ],
+      "fileAfter": "(unchanged)"
+    },
+    "types": {
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/products",
+            "headers": {
+              "Content-Type": "application/x-www-form-urlencoded"
+            },
+            "body": "name=Form&price=9"
+          },
+          "answer": {
+            "status": 500,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "text/plain; charset=utf-8",
+              "X-Content-Type-Options": "nosniff",
+              "Transfer-Encoding": "chunked"
+            },
+            "body": "Unexpected token &#39;a&#39;, &quot;name=Form&amp;price=9&quot; is not valid JSON"
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/products",
+            "headers": {
+              "Content-Type": "text/plain"
+            },
+            "body": "{\"name\":\"plain\"}"
+          },
+          "answer": {
+            "status": 201,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2c-ZFgdBA8vHrCwT+mA0UTdOMAs5ZE\"",
+              "Content-Length": "44"
+            },
+            "body": "{\n  \"name\": \"plain\",\n  \"id\": \"8ax941rebKE\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/products",
+            "headers": {},
+            "body": "{\"name\":\"no type\"}"
+          },
+          "answer": {
+            "status": 201,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2e-J0YfIQR2wqhWNhkGrpywsExKyR4\"",
+              "Content-Length": "46"
+            },
+            "body": "{\n  \"name\": \"no type\",\n  \"id\": \"QohQXWMu34U\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/products",
+            "headers": {
+              "Content-Type": "application/json; charset=utf-8"
+            },
+            "body": "{\"name\":\"charset\"}"
+          },
+          "answer": {
+            "status": 201,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"2e-GWbvcsNp3DvyFU8sKPh2QVYn9hI\"",
+              "Content-Length": "46"
+            },
+            "body": "{\n  \"name\": \"charset\",\n  \"id\": \"AcAZU8L6628\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"29f-UQrSGLSPgLuhM+hZ6tVSag98kJs\"",
+              "Content-Length": "671"
+            },
+            "body": "[\n  {\n    \"id\": \"1\",\n    \"name\": \"Shoes\",\n    \"price\": 50,\n    \"tags\": [\n      \"a\",\n      \"b\"\n    ],\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Oslo\"\n    }\n  },\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  },\n  {\n    \"name\": \"plain\",\n    \"id\": \"8ax941rebKE\"\n  },\n  {\n    \"name\": \"charset\",\n    \"id\": \"AcAZU8L6628\"\n  }\n]"
+          }
+        }
+      ],
+      "fileAfter": "{\n  \"products\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": 50,\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Oslo\"\n      }\n    },\n    {\n      \"id\": \"2\",\n      \"name\": \"Bag\",\n      \"price\": 30,\n      \"tags\": [],\n      \"maker\": {\n        \"name\": \"kim\",\n        \"city\": \"Rome\"\n      }\n    },\n    {\n      \"id\": \"3\",\n      \"name\": \"red shoelace\",\n      \"price\": 5.5,\n      \"inStock\": true,\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Bonn\"\n      }\n    },\n    {\n      \"id\": \"4\",\n      \"name\": \"Hat\",\n      \"price\": 50,\n      \"inStock\": false,\n      \"note\": null\n    },\n    {\n      \"name\": \"plain\",\n      \"id\": \"8ax941rebKE\"\n    },\n    {\n      \"name\": \"charset\",\n      \"id\": \"AcAZU8L6628\"\n    }\n  ],\n  \"numbers\": [\n    {\n      \"id\": \"7\",\n      \"name\": \"numeric id\"\n    },\n    {\n      \"name\": \"no id\",\n      \"id\": \"GVRvwd8gcKU\"\n    }\n  ],\n  \"empty\": [],\n  \"profile\": {\n    \"name\": \"My shop\",\n    \"open\": true,\n    \"big\": 12345678901234567000,\n    \"exact\": 1\n  },\n  \"version\": 3,\n  \"$schema\": \"./node_modules/json-server/schema.json\"\n}"
+    },
+    "put": {
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/products/1",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"name\":\"Boots\"}"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"22-ZTw4KSvRA5+/KS47xWhj8+uenuo\"",
+              "Content-Length": "34"
+            },
+            "body": "{\n  \"name\": \"Boots\",\n  \"id\": \"1\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"22-ZTw4KSvRA5+/KS47xWhj8+uenuo\"",
+              "Content-Length": "34"
+            },
+            "body": "{\n  \"name\": \"Boots\",\n  \"id\": \"1\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/products/1",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"id\":\"55\",\"name\":\"Changed id\"}"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"27-JGpyXoZHKa//MFJHD7m+QOIW8a4\"",
+              "Content-Length": "39"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Changed id\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products/55"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/products/99",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"name\":\"x\"}"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/profile",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"name\":\"New\"}"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"13-bYUH+agtacWseDEZ+2thrX0qsvY\"",
+              "Content-Length": "19"
+            },
+            "body": "{\n  \"name\": \"New\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/products",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"a\":1}"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/nothing",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"a\":1}"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/nothing/1",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"a\":1}"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        }
+      ],
+      "fileAfter": "{\n  \"products\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Changed id\"\n    },\n    {\n      \"id\": \"2\",\n      \"name\": \"Bag\",\n      \"price\": 30,\n      \"tags\": [],\n      \"maker\": {\n        \"name\": \"kim\",\n        \"city\": \"Rome\"\n      }\n    },\n    {\n      \"id\": \"3\",\n      \"name\": \"red shoelace\",\n      \"price\": 5.5,\n      \"inStock\": true,\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Bonn\"\n      }\n    },\n    {\n      \"id\": \"4\",\n      \"name\": \"Hat\",\n      \"price\": 50,\n      \"inStock\": false,\n      \"note\": null\n    }\n  ],\n  \"numbers\": [\n    {\n      \"id\": \"7\",\n      \"name\": \"numeric id\"\n    },\n    {\n      \"name\": \"no id\",\n      \"id\": \"fAlvj0ViDg4\"\n    }\n  ],\n  \"empty\": [],\n  \"profile\": {\n    \"name\": \"New\"\n  },\n  \"version\": 3,\n  \"$schema\": \"./node_modules/json-server/schema.json\"\n}"
+    },
+    "patch": {
+      "steps": [
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/products/1",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"price\":51}"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8b-tAwAVMDx0TfoQnGMu6NNJPHVTdY\"",
+              "Content-Length": "139"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 51,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"sam\",\n    \"city\": \"Oslo\"\n  }\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/products/1",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"maker\":{\"name\":\"new\"}}"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"77-P7LUm0VYPWAFhJ77H/OVWotyq0g\"",
+              "Content-Length": "119"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 51,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"new\"\n  }\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/products/1",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"id\":\"55\"}"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8b-tAwAVMDx0TfoQnGMu6NNJPHVTdY\"",
+              "Content-Length": "139"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 51,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"sam\",\n    \"city\": \"Oslo\"\n  }\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/products/1",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"price\":null}"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8d-1xS9x50ZvvShNmyBLQTbZTcJ7FA\"",
+              "Content-Length": "141"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": null,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"sam\",\n    \"city\": \"Oslo\"\n  }\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/products/99",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"a\":1}"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/profile",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"open\":false}"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"55-Crnit6Ttf4tawQrhvVVlwXCbsuo\"",
+              "Content-Length": "85"
+            },
+            "body": "{\n  \"name\": \"My shop\",\n  \"open\": false,\n  \"big\": 12345678901234567000,\n  \"exact\": 1\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/products",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"a\":1}"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/numbers/7",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"name\":\"n\"}"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1e-3uaoosq+UNTo7vcv67J/lOL8BZI\"",
+              "Content-Length": "30"
+            },
+            "body": "{\n  \"id\": \"7\",\n  \"name\": \"n\"\n}"
+          }
+        }
+      ],
+      "fileAfter": "{\n  \"products\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": null,\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Oslo\"\n      }\n    },\n    {\n      \"id\": \"2\",\n      \"name\": \"Bag\",\n      \"price\": 30,\n      \"tags\": [],\n      \"maker\": {\n        \"name\": \"kim\",\n        \"city\": \"Rome\"\n      }\n    },\n    {\n      \"id\": \"3\",\n      \"name\": \"red shoelace\",\n      \"price\": 5.5,\n      \"inStock\": true,\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Bonn\"\n      }\n    },\n    {\n      \"id\": \"4\",\n      \"name\": \"Hat\",\n      \"price\": 50,\n      \"inStock\": false,\n      \"note\": null\n    }\n  ],\n  \"numbers\": [\n    {\n      \"id\": \"7\",\n      \"name\": \"n\"\n    },\n    {\n      \"name\": \"no id\",\n      \"id\": \"lbK-oysITVQ\"\n    }\n  ],\n  \"empty\": [],\n  \"profile\": {\n    \"name\": \"My shop\",\n    \"open\": false,\n    \"big\": 12345678901234567000,\n    \"exact\": 1\n  },\n  \"version\": 3,\n  \"$schema\": \"./node_modules/json-server/schema.json\"\n}"
+    },
+    "delete": {
+      "steps": [
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/products/1"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8b-RpTYqS9PistO8FYqy49CAP/jSbQ\"",
+              "Content-Length": "139"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 50,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"sam\",\n    \"city\": \"Oslo\"\n  }\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/products/1"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/products/99"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/products"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/profile"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "path": "/nothing/1"
+          },
+          "answer": {
+            "status": 404,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"1a-O99idX4TiSCDrnMj2P+UkL/C5EI\"",
+              "Content-Length": "26"
+            },
+            "body": "{\n  \"error\": \"Not Found\"\n}"
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/products"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"18a-LWPP9n6kVP8H6wMrxD1qtwDclz8\"",
+              "Content-Length": "394"
+            },
+            "body": "[\n  {\n    \"id\": \"2\",\n    \"name\": \"Bag\",\n    \"price\": 30,\n    \"tags\": [],\n    \"maker\": {\n      \"name\": \"kim\",\n      \"city\": \"Rome\"\n    }\n  },\n  {\n    \"id\": \"3\",\n    \"name\": \"red shoelace\",\n    \"price\": 5.5,\n    \"inStock\": true,\n    \"maker\": {\n      \"name\": \"sam\",\n      \"city\": \"Bonn\"\n    }\n  },\n  {\n    \"id\": \"4\",\n    \"name\": \"Hat\",\n    \"price\": 50,\n    \"inStock\": false,\n    \"note\": null\n  }\n]"
+          }
+        }
+      ],
+      "fileAfter": "{\n  \"products\": [\n    {\n      \"id\": \"2\",\n      \"name\": \"Bag\",\n      \"price\": 30,\n      \"tags\": [],\n      \"maker\": {\n        \"name\": \"kim\",\n        \"city\": \"Rome\"\n      }\n    },\n    {\n      \"id\": \"3\",\n      \"name\": \"red shoelace\",\n      \"price\": 5.5,\n      \"inStock\": true,\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Bonn\"\n      }\n    },\n    {\n      \"id\": \"4\",\n      \"name\": \"Hat\",\n      \"price\": 50,\n      \"inStock\": false,\n      \"note\": null\n    }\n  ],\n  \"numbers\": [\n    {\n      \"id\": \"7\",\n      \"name\": \"numeric id\"\n    },\n    {\n      \"name\": \"no id\",\n      \"id\": \"-jevSXEIoOI\"\n    }\n  ],\n  \"empty\": [],\n  \"profile\": {\n    \"name\": \"My shop\",\n    \"open\": true,\n    \"big\": 12345678901234567000,\n    \"exact\": 1\n  },\n  \"version\": 3,\n  \"$schema\": \"./node_modules/json-server/schema.json\"\n}"
+    },
+    "save": {
+      "steps": [
+        {
+          "request": {
+            "method": "PATCH",
+            "path": "/products/1",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": "{\"price\":51}"
+          },
+          "answer": {
+            "status": 200,
+            "headers": {
+              "X-Powered-By": "tinyhttp",
+              "Access-Control-Allow-Origin": "*",
+              "Access-Control-Allow-Methods": "GET, HEAD, PUT, PATCH, POST, DELETE",
+              "Access-Control-Allow-Headers": "content-type",
+              "Content-Type": "application/json",
+              "etag": "W/\"8b-tAwAVMDx0TfoQnGMu6NNJPHVTdY\"",
+              "Content-Length": "139"
+            },
+            "body": "{\n  \"id\": \"1\",\n  \"name\": \"Shoes\",\n  \"price\": 51,\n  \"tags\": [\n    \"a\",\n    \"b\"\n  ],\n  \"maker\": {\n    \"name\": \"sam\",\n    \"city\": \"Oslo\"\n  }\n}"
+          }
+        }
+      ],
+      "fileAfter": "{\n  \"products\": [\n    {\n      \"id\": \"1\",\n      \"name\": \"Shoes\",\n      \"price\": 51,\n      \"tags\": [\n        \"a\",\n        \"b\"\n      ],\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Oslo\"\n      }\n    },\n    {\n      \"id\": \"2\",\n      \"name\": \"Bag\",\n      \"price\": 30,\n      \"tags\": [],\n      \"maker\": {\n        \"name\": \"kim\",\n        \"city\": \"Rome\"\n      }\n    },\n    {\n      \"id\": \"3\",\n      \"name\": \"red shoelace\",\n      \"price\": 5.5,\n      \"inStock\": true,\n      \"maker\": {\n        \"name\": \"sam\",\n        \"city\": \"Bonn\"\n      }\n    },\n    {\n      \"id\": \"4\",\n      \"name\": \"Hat\",\n      \"price\": 50,\n      \"inStock\": false,\n      \"note\": null\n    }\n  ],\n  \"numbers\": [\n    {\n      \"id\": \"7\",\n      \"name\": \"numeric id\"\n    },\n    {\n      \"name\": \"no id\",\n      \"id\": \"1aIHEVGhCDA\"\n    }\n  ],\n  \"empty\": [],\n  \"profile\": {\n    \"name\": \"My shop\",\n    \"open\": true,\n    \"big\": 12345678901234567000,\n    \"exact\": 1\n  },\n  \"version\": 3,\n  \"$schema\": \"./node_modules/json-server/schema.json\"\n}"
+    }
+  },
+  "note": "Recorded on Windows 11 on 2026-12-29. Each scenario ran on its own server, starting from `seed`, with its requests sent in order. The Date and Connection headers and the body of the home page are left out. A header that was sent twice is joined with a comma. Ids that json-server generated are random, so compare their shape and not their value. In the patch scenario, the answer to the third request shows json-server losing the change made by the second."
+}

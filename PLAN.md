@@ -1,0 +1,202 @@
+# Mockingblood plan
+
+Phase 0 findings and the proposed design. Measured on 2026-12-29 on Windows 11 with Blood 0.0.25 and Node 24.12.
+The Phase 0 experiments were throwaway and are not in this project. The recorded requests are.
+
+## Summary
+
+- **Go ahead, with a changed pitch.** No tool I found does the whole idea in one command. The data page is the only part nobody else has.
+- **json-server 2.0 drops `db.json`.** It reads an SQL file instead. People who like `db.json` will need somewhere to go.
+- **`jsonsrv` already covers most of the other reasons to switch.** IDEA.md does not mention it. See section 2.
+- **Blood can do everything version 1 needs.** I tested the risky parts.
+
+## Decisions for you
+
+Approving the plan approves these, unless you say otherwise.
+
+| # | Question | Recommendation |
+|---|---|---|
+| 1 | Continue, now that `jsonsrv` exists? | Yes, and lead with the data page everywhere |
+| 2 | Copy json-server's mistakes too? | No. Differ on purpose in the 8 cases in section 4, and list them in the README |
+| 3 | Which websites may use the API? | Only pages on this computer, unless allowed with `--allow-origin` (section 6) |
+| 4 | Which Blood version? | 0.0.25 |
+
+## 1. The version we compare with
+
+**json-server 1.0.0-beta.15**, released 2026-03-23. It is still what `npx json-server` installs.
+
+2.0.0-rc.3 (2026-12-18) is a different product. According to its README, it reads `seed.sql` or an SQLite file, needs Node 26.10,
+and has no `db.json`, no single-object routes such as `/profile`, and no `_page` or `_sort`. So the 1.0 beta is probably close to final.
+
+## 2. Has anyone built this already?
+
+| Tool | Same `db.json`, one command | Page to edit the data | Notes |
+|---|---|---|---|
+| [jsonsrv](https://github.com/PandaPanY/jsonsrv) (Go, November 2026, 0 stars) | **Yes** | **No**, only a list of resources | One 7.5 MB program, `--delay`, `--read-only`, safe saving, tested against 1.0.0-beta.15 |
+| [bloodmock](https://github.com/fondpeacecrazy/bloodmock) (Blood) | No, you write each route | Edits routes, not data | Imports OpenAPI and HAR, simulates faults |
+| [json-gui](https://github.com/simoneldevig/json-gui) (last change 2023) | No, it has its own folder and models | Edits models, which generate the data | Built on json-server 0.16. Generating overwrites data your app posted |
+| [Mockoon](https://mockoon.com) | No, it has its own file format | Yes, in the desktop app | Does far more: rules, templates, proxy, recording. The data lives in memory while it runs |
+| [angular-json-server](https://github.com/robinabdullah/angular-json-server) | No: clone it, then start two programs | Yes | A page for json-server, 0 stars |
+| [yRest](https://github.com/aggiovato/yRest) | No, it reads YAML | Not mentioned in its README | Needs Node |
+
+**How sure is this?** I judged all of these from their documentation and source code. I did not run them.
+
+**What it means:** "no Node", `--delay` and `--read-only` are no longer special. The page is. We also differ from `jsonsrv` by not letting
+every website read and change your data, and by leaving the rest of your file untouched when saving.
+
+**The name:** no npm package, GitHub repository or GitHub account is called `mockingblood`. Check again before publishing.
+
+## 3. What json-server really does
+
+All 153 requests, with status codes, headers and bodies, are in
+[compare/recorded/json-server-1.0.0-beta.15.json](compare/recorded/json-server-1.0.0-beta.15.json). The main points:
+
+| Case | Answer |
+|---|---|
+| Missing ID or unknown resource, any method | 404 `{ "error": "Not Found" }` |
+| `POST` | 201 and the new row. **The ID you send is ignored** and a new 11-character one is made, so duplicates cannot happen |
+| `POST` with an empty body | 201, a row with only an ID |
+| `POST`, `PUT` or `PATCH` with bad JSON | **500**, plain text |
+| A body that is a list, text or `null` | 400 `{ "error": "Body must be a JSON object" }` |
+| `PUT`, `PATCH` | 200 and the row. The ID cannot be changed. `PATCH` replaces nested objects, it does not merge them |
+| `DELETE` | 200 and the deleted row |
+| Any `Content-Type` | The body is read as JSON |
+| Number IDs in the file | Turned into strings. Rows with no ID get one |
+| A plain value, such as `"version": 3` | `GET /version` answers `3` |
+| `/products/`, `/products/%31` | Work |
+| Filter on a field no row has | Empty list. This includes old options such as `_limit` and `q` |
+| Unknown operator, `price:foo=1` | Ignored |
+| Same filter twice | The last one wins |
+| `price_gt=40` (old style) | Still works |
+| `_sort` | Text ignores case, and rows without the field go last |
+| `_page` too high or too low | The nearest real page |
+| `_page=abc` | The plain list |
+| `_per_page` | 10 when missing or not a number, at least 1 |
+
+### Problems I found in it
+
+- **It can lose data.** I sent 100 `POST`s one after another, 0 to 2 ms apart, in 10 runs. All were answered 201, but 7 runs kept
+  only 96 to 99 rows. With 5 ms or more between them, or all sent at once, nothing was lost.
+- **It overwrites a file you are fixing.** With a mistake in `db.json`, it keeps serving the old data, as we want to.
+  But the next write replaces the file and your unfinished edit is gone.
+- **Its first save rewrites the file:** new layout, an added `$schema` line, `1.0` becomes `1`, and `12345678901234567890` becomes `12345678901234567000`.
+- **An example from its own README finds nothing:** `/products?id:in=1,3`, and also `/products?id=1`.
+
+## 4. Where we differ on purpose
+
+Everything else follows the recording, and the comparison tests hold us to it.
+
+| # | Case | json-server | Mockingblood |
+|---|---|---|---|
+| 1 | Filters on `id` | Find nothing for IDs that look like numbers | Work as its README says |
+| 2 | Bad JSON | 500, plain text | 400, JSON, with the line |
+| 3 | Large and exact numbers | Changed | Kept |
+| 4 | Saving | Rewrites the whole file | Changes only the edited row |
+| 5 | Writing while `db.json` has a mistake | Overwrites the file | 503 with the line of the mistake |
+| 6 | Other websites | All allowed | Only this computer by default |
+| 7 | Odd addresses: `/__proto__`, `/constructor`, `?maker[name]=sam` | 200 or 500 | 404, or 400 for the filter |
+| 8 | `ETag` headers and 304 answers | Sent | Left out of version 1 |
+| 9 | A list of plain values, such as `[1, "two"]` | Stops at start | Served as it is (found in Phase 1) |
+
+## 5. Can Blood do it?
+
+| Question | Answer | How I know |
+|---|---|---|
+| Keep field order and exact numbers? | **Yes.** `std.json` keeps numbers as text | Test with `5.50`, `1.0`, `1E3` and a 20-digit number |
+| Save only the edited row? | **Yes.** It reports where each value sits in the file | Replaced one row in a hand-formatted file. Every other byte stayed the same |
+| Show the line of a mistake? | **Yes**, line and column | Test with a broken file |
+| `--delay` without holding up others? | **Yes**, with the `http` package's worker pool | 64 requests delayed by 500 ms finished together in 524 ms. With 100 it took 1006 ms, because I used 64 workers |
+| Writes in order? | **Yes**, behind one lock | 100 writes at once: all 100 saved, in 126 ms |
+| Never a damaged file? | **Yes**, `write_atomic` writes a temporary file and swaps it in | Killed 12 times while writing: 0 damaged files. 289 reads by another program during 300 writes: 0 broken |
+| A failed write leaves the file alone? | **Yes** | File locked by another program: answered 500, file unchanged |
+| Program size | About 1 MB | The experiment, without the page |
+
+Three things to handle ourselves:
+
+- **Read-only files:** `write_atomic` replaces them without complaint. Check first.
+- **Leftovers:** a kill during a write can leave a `.db.json.blood-tmp-…` file. Delete ours at start.
+- **Crashes:** a runtime trap, such as an index out of range, stops the whole server. Never use trapping operations on request data.
+
+**Blood version: 0.0.25.** It works here and Scarlit uses it. 0.0.26 came out on 2026-12-28 with many breaking changes. Look at it again before the release.
+
+## 6. Design
+
+```
+your app  -- HTTP -->  API routes  --\
+                                      store (one lock)  <-->  db.json
+browser   -- HTTP -->  data page   --/
+```
+
+- **Store:** keeps the file's text and the parsed data. To write, it takes the lock, replaces the row's text, checks that the result is still
+  valid JSON, saves it, and only then answers. If saving fails, memory goes back to what is on disk.
+- **Edits made outside:** the store compares the file's size and time before each request and again before each save, as Scarlit does. No background watcher.
+- **Requests:** they run on the worker pool, so a delayed one does not hold up the rest.
+- **Our own addresses:** the page is at `/`, and everything else of ours is under `/__mockingblood/`. A resource with that name gets a clear error at start.
+- **The page:** HTML, CSS and JavaScript built into the program, with no outside libraries. Data is shown with `textContent` only.
+
+### Who may use the API
+
+- Pages on `localhost`, `127.0.0.1` and `[::1]`, on any port, may read and write. Every request from another website gets 403. Allow others with `--allow-origin https://example.com`.
+- **Writes from any other website are refused with 403.** CORS headers alone are not enough: a page can send a simple `POST` without asking first.
+- Requests whose `Host` is not this computer are refused. This stops a website from pointing its own domain at 127.0.0.1.
+  `10.0.2.2` also counts as this computer, because apps in the Android emulator use it.
+- Programs that send no `Origin`, such as curl and mobile apps, work as usual.
+- **Students will hit this one:** a page opened by double-clicking an HTML file sends `Origin: null`, and so can a hostile page. It is refused by default,
+  and the message says to use `--allow-origin null`.
+- `--host 0.0.0.0` opens the API to the network, for testing on a phone. It prints a warning and the address to use.
+
+### Limits
+
+1 MB for a request and 20 MB for `db.json`, each with a clear message.
+
+### File layout
+
+```
+mockingblood/
+  workspace.blood, package.lock     Blood 0.0.25 and http, pinned
+  app/
+    package.blood
+    main.blood       options and start
+    server.blood     routes and answers
+    guard.blood      which hosts and websites are allowed
+    data.blood       reading the JSON, IDs, and finding what an address names
+    store.blood      the data, the lock, loading and saving
+    edit.blood       replacing one row in the file's text
+    query.blood      filters, sorting and pages
+    page.blood       the data page
+    *_tests.blood    tests next to each file
+  compare/
+    recorded/        json-server's answers
+    replay.mjs       sends the same requests to Mockingblood and lists differences
+  examples/db.json
+```
+
+`replay.mjs` needs Node, but only for development. Mockingblood itself does not.
+
+## 7. Phases
+
+**Phase 1 is done** (2026-12-29). `node compare/replay.mjs` compares 59 recorded `GET`, `HEAD` and `OPTIONS` requests:
+55 the same, 4 different on purpose, 0 by mistake. Until later phases, `/` is a plain list of the resources, changes get 405,
+and filters are ignored.
+
+Limit found: an ID that starts or ends with a slash, or has two in a row, cannot be reached by its address, because Blood's router
+refuses it with 400. One slash in the middle works, sent as `%2F`.
+
+As in IDEA.md, with these additions:
+
+| Phase | Added |
+|---|---|
+| 1. Read-only API | `git init`, `replay.mjs`, and the host and website checks from the start |
+| 2. Changes and safe saving | Tests for the read-only file, the locked file, the killed program, and 100 quick writes in a row |
+| 3. The data page | Nothing. It is the most important phase, so show it to people right after |
+| 4. Filters, sorting, pages, options | `--allow-origin` and `--host` |
+| 5. Release | Compare with `jsonsrv` in the README too, and look at Blood 0.0.26 or later |
+
+## 8. Risks that changed
+
+| Risk | What to do |
+|---|---|
+| `jsonsrv` adds an editing page | Reach Phase 3 quickly and show it early |
+| The stricter website rule surprises people | The error says exactly which option to add |
+| Changing only one row in the text is harder than rewriting the file | Test it with many odd layouts. If it proves too fragile, rewrite the whole file with order and numbers kept |
+| macOS cannot be tested on this computer | Test it in CI, or leave macOS out of the first release |

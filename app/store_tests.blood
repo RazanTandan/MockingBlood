@@ -1,0 +1,27 @@
+namespace mockingblood
+
+priv fn load_message(path: str) -> str needs { std.sys.Fs, std.sys.Random } {
+    let _ = load(path) catch { LoadError { message } => return message.clone() }
+    ""
+}
+
+test "a file is loaded" {
+    provide { std.sys.MemFs, std.sys.Random.Live } {
+        std.sys.write_text("db.json", "{ \"a\": [] }")?
+        assert resources(load("db.json")?) == [Resource { name: "a", rows: .Some(0) }]
+    }
+}
+
+test "a file that cannot be served says why" {
+    provide { std.sys.MemFs, std.sys.Random.Live } {
+        assert load_message("db.json").contains("does not exist")
+        std.sys.write_text("db.json", "{\n  \"a\": [1,]\n}")?
+        assert load_message("db.json").contains("line 2, column 11")
+        std.sys.Fs.write("db.json", [123, 255, 125])?
+        assert load_message("db.json").contains("not UTF-8")
+        std.sys.Fs.make_dir_all("folder")?
+        assert load_message("folder").contains("is a folder")
+        std.sys.Fs.write("db.json", Vec.filled<u8>(LARGEST_FILE_BYTES + 1, 32))?
+        assert load_message("db.json").contains("larger than 20 MB")
+    }
+}

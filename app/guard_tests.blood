@@ -1,0 +1,25 @@
+namespace mockingblood
+
+test "this computer's names are local on any port" {
+    for host in ["localhost", "localhost:3000", "LOCALHOST:5173", "127.0.0.1:3000", "[::1]", "[::1]:3000", "10.0.2.2:3000"] {
+        assert is_local_host(host)
+    }
+}
+
+test "other names are not local" {
+    for host in ["", ":3000", "evil.example", "evil.example:3000", "localhost.evil.example", "127.0.0.1.evil.example:3000", "localhost:3000.evil.example", "localhost:", "[::1", "[::1]evil", "[", "192.168.1.5:3000", "evil.example:80@localhost"] {
+        assert !is_local_host(host)
+    }
+}
+
+test "pages on this computer are local" {
+    for origin in ["http://localhost", "http://localhost:5173", "https://localhost:5173", "http://127.0.0.1:8080", "http://[::1]:8080"] {
+        assert is_local_origin(origin)
+    }
+}
+
+test "other pages are not local" {
+    for origin in ["", "null", "localhost:5173", "https://evil.example", "http://localhost.evil.example", "http://evil.example:3000", "http://localhost@evil.example", "http://10.0.2.2:3000", "file://", "http://192.168.1.5:5173"] {
+        assert !is_local_origin(origin)
+    }
+}

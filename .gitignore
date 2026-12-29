@@ -1,0 +1,4 @@
+# Built programs
+build/
+# Left by a save that was interrupted
+.*.blood-tmp-*

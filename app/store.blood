@@ -1,0 +1,42 @@
+namespace mockingblood
+
+/// The largest db.json that is served.
+pub const LARGEST_FILE_BYTES: u64 = 20 * 1024 * 1024
+
+/// The data. The API and the page both use it, so they always agree.
+pub shareable service Store {
+    /// What the path of an address leads to.
+    fn find(path: str) -> Found
+    fn resources() -> Vec<Resource>
+}
+
+/// The data as it was when Mockingblood started.
+pub layer Store.Loaded(data: std.json.Value): Store {
+    fn find(path: str) -> Found { find(data, path) }
+    fn resources() -> Vec<Resource> { resources(data) }
+}
+
+/// Reads the data from the file at `path`. Fails with a message for the person who started Mockingblood.
+pub fn load(path: str) -> std.json.Value needs { std.sys.Fs, std.sys.Random } fails { LoadError } {
+    let stat = std.sys.Fs.stat(path) catch {
+        std.sys.IoError { .. } => fail LoadError { message: "$path does not exist. Give the path of a JSON file, such as db.json." }
+    }
+    if stat.kind is .Dir {
+        fail LoadError { message: "$path is a folder. Give the path of a JSON file, such as db.json." }
+    }
+    if stat.len > LARGEST_FILE_BYTES {
+        fail LoadError { message: "$path is larger than 20 MB, which is the most Mockingblood can serve." }
+    }
+    let text = std.sys.Fs.read_text(path) catch {
+        std.sys.IoError { .. } => fail LoadError { message: "$path could not be read. Is another program using it?" }
+        std.Malformed { .. } => fail LoadError { message: "$path is not UTF-8 text. Save it as UTF-8 and try again." }
+    }
+    parse_data(text) catch {
+        Mistake { line, column, message } => fail LoadError { message: "$path has a mistake on line $line, column $column: $message" }
+    }
+}
+
+@derive(Eq, Show)
+pub struct LoadError {
+    pub message: str
+}

@@ -1,0 +1,24 @@
+namespace mockingblood
+
+priv fn usage_error(args: Vec<str>) -> str {
+    let _ = parse_args(args) catch { UsageError { message } => return message.clone() }
+    ""
+}
+
+test "the file and port are read" {
+    assert parse_args(["db.json"])? == Command.Serve { path: "db.json", port: 3000 }
+    assert parse_args(["db.json", "--port", "4000"])? == Command.Serve { path: "db.json", port: 4000 }
+    assert parse_args(["--port=4000", "db.json"])? == Command.Serve { path: "db.json", port: 4000 }
+    assert parse_args(["--help"])? == Command.Help
+    assert parse_args(["--version"])? == Command.Version
+}
+
+test "wrong commands say what is wrong" {
+    assert usage_error([]).contains("Give the JSON file")
+    assert usage_error(["a.json", "b.json"]).contains("b.json")
+    assert usage_error(["db.json", "--nope"]).contains("--nope")
+    for port in ["", "0", "65536", "abc", "-1"] {
+        assert usage_error(["db.json", "--port", port.clone()]).contains("1 to 65535")
+    }
+    assert usage_error(["db.json", "--port"]).contains("1 to 65535")
+}

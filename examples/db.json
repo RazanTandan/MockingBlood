@@ -1,0 +1,7 @@
+{
+  "products": [
+    { "id": "1", "name": "Shoes", "price": 50 },
+    { "id": "2", "name": "Bag", "price": 30 }
+  ],
+  "profile": { "name": "My shop" }
+}
