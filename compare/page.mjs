@@ -44,6 +44,17 @@ function startProgram(file, port, ...options) {
 }
 async function answers(url) { for (let i = 0; i < 100; i++) { try { await fetch(url); return } catch { await wait(30) } } throw new Error(`${url} does not answer`) }
 
+/** Starts the browser. The first start on a new computer can take many seconds. If it fails, its own messages say why. */
+async function startBrowser(port) {
+  const child = spawn(browser, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(folder, 'profile')}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  running.push(child)
+  let said = '', ended = false
+  child.stderr.on('data', data => { said = (said + data).slice(-4000) })
+  child.on('exit', () => { ended = true })
+  for (const end = performance.now() + 30000; performance.now() < end && !ended;) { try { await fetch(`http://127.0.0.1:${port}/json/version`); return } catch { await wait(50) } }
+  throw new Error(`The browser ${ended ? 'stopped' : 'did not answer in 30 seconds'}. It said:\n${said}`)
+}
+
 /** A tab of the browser, controlled with the Chrome DevTools Protocol. */
 async function open(port, url, { width = 1440, height = 860, dark = false } = {}) {
   const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json()
@@ -110,8 +121,7 @@ try {
   const fixed = path.join(folder, 'fixed.json')
   fs.writeFileSync(fixed, SHOP)
   startProgram(fixed, 34904, '--read-only', '--delay', '3000')
-  running.push(spawn(browser, ['--headless=new', '--remote-debugging-port=34903', `--user-data-dir=${path.join(folder, 'profile')}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', 'about:blank'], { stdio: 'ignore' }))
-  await Promise.all([answers(url), answers('http://localhost:34902'), answers('http://localhost:34904'), answers('http://127.0.0.1:34903/json/version')])
+  await Promise.all([answers(url), answers('http://localhost:34902'), answers('http://localhost:34904'), startBrowser(34903)])
   /** What an app gets on its next request. */
   const app = async (address, options) => (await fetch(url + address, options)).text()
   const now = () => fs.readFileSync(file, 'utf8')
