@@ -175,7 +175,7 @@ async function replay(recording, name, port) {
   return { lines, count }
 }
 
-let port = 34500
+let port = 24500
 const results = await Promise.all(GROUPS.flatMap(({ file, names }) => {
   const recording = JSON.parse(fs.readFileSync(path.join(here, 'recorded', file), 'utf8'))
   return names.map(name => replay(recording, name, ++port))

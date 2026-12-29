@@ -15,7 +15,7 @@ const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'mockingblood-saving-'))
 const wait = ms => new Promise(done => setTimeout(done, ms))
 const SEED = '{\n  "rows": [\n    { "id": "1", "n": 1.0 }\n  ],\n  "big": 12345678901234567890\n}\n'
 
-let port = 34700, failed = 0
+let port = 24700, failed = 0
 const running = new Set()
 const checker = say => (what, right, more = '') => { if (!right) failed++; say(`${right ? 'ok    ' : 'WRONG '} ${what}${more === '' ? '' : `: ${more}`}`) }
 

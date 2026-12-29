@@ -112,22 +112,22 @@ const button = name => `[...document.querySelectorAll('button')].find(b => b.tex
 const field = name => `[...document.querySelectorAll('#fields .field')].find(f => f.querySelector('.label')?.textContent === '${name}').querySelector('.input')`
 
 try {
-  const file = path.join(folder, 'db.json'), url = 'http://localhost:34901'
+  const file = path.join(folder, 'db.json'), url = 'http://localhost:24901'
   fs.writeFileSync(file, SHOP)
   const large = path.join(folder, 'large.json')
   fs.writeFileSync(large, JSON.stringify({ rows: Array.from({ length: 100000 }, (_, i) => ({ id: String(i), name: `Row ${i}`, n: i })), odd: [{ id: 'a' }, { id: 'a' }, 5, { n: 1, id: null }, { id: 'x//y' }, { id: '..' }, { id: 'a b/é?#' }], '': [] }))
-  const child = startProgram(file, 34901)
-  startProgram(large, 34902)
+  const child = startProgram(file, 24901)
+  startProgram(large, 24902)
   const fixed = path.join(folder, 'fixed.json')
   fs.writeFileSync(fixed, SHOP)
-  startProgram(fixed, 34904, '--read-only', '--delay', '3000')
-  await Promise.all([answers(url), answers('http://localhost:34902'), answers('http://localhost:34904'), startBrowser(34903)])
+  startProgram(fixed, 24904, '--read-only', '--delay', '3000')
+  await Promise.all([answers(url), answers('http://localhost:24902'), answers('http://localhost:24904'), startBrowser(24903)])
   /** What an app gets on its next request. */
   const app = async (address, options) => (await fetch(url + address, options)).text()
   const now = () => fs.readFileSync(file, 'utf8')
 
   async function use({ say, check, until }) {
-    const tab = await open(34903, url)
+    const tab = await open(24903, url)
     say('\nshowing')
     await until('the first resource is shown', () => tab.run(`${text(0, 'name')} === 'Shoes'`))
     check('numbers look as they do in the file', await tab.run(`${text(0, 'price')} === '50.00' && ${text(1, 'barcode')} === '12345678901234567890'`))
@@ -293,7 +293,7 @@ try {
     await until('it goes away when the file is fixed', () => tab.run(`document.getElementById('problem').hidden`))
     child.kill()
     await until('a stopped Mockingblood is noticed', () => tab.run(`document.getElementById('live').textContent === 'Not connected'`))
-    startProgram(file, 34901)
+    startProgram(file, 24901)
     await until('and a started one too', () => tab.run(`document.getElementById('live').textContent === 'Live'`))
     check('the page has no errors of its own', tab.problems.length === 0, tab.problems.join('\n'))
     await tab.close()
@@ -301,7 +301,7 @@ try {
 
   async function useLarge({ say, check, until }) {
     say('\nodd and large data')
-    const tab = await open(34903, 'http://localhost:34902')
+    const tab = await open(24903, 'http://localhost:24902')
     await until('100,000 rows are shown in parts', () => tab.run(`document.getElementById('range').textContent === 'Rows 1 to 100 of 100,000' && document.querySelector('tbody').rows.length === 100`))
     await tab.click(button('Next'))
     await until('the next part is shown', () => tab.run(`${text(0, 'name')} === 'Row 100'`))
@@ -324,7 +324,7 @@ try {
   }
 
   async function useReadOnly({ say, check, until }) {
-    const tab = await open(34903, 'http://localhost:34904')
+    const tab = await open(24903, 'http://localhost:24904')
     say('\nread-only and slow')
     await until('the page does not wait for --delay', () => tab.run(`${text(0, 'name')} === 'Shoes'`), 2500)
     check('it says that it is read-only', await tab.run(`document.getElementById('live').textContent === 'Live, read-only'`))
@@ -346,7 +346,7 @@ try {
   const looks = async ({ say, check, until }) => {
     say('\nother screens')
     for (const [name, size] of [['dark', { dark: true }], ['medium', { width: 1000 }], ['phone', { width: 390, height: 800 }]]) {
-      const tab = await open(34903, url, size)
+      const tab = await open(24903, url, size)
       await until(`${name} is shown`, () => tab.run(`${text(0, 'name')} === 'From the app'`))
       check(`  nothing is wider than the screen`, await tab.run(`document.documentElement.scrollWidth <= innerWidth`))
       await tab.picture(name)

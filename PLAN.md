@@ -205,6 +205,7 @@ mockingblood/
 ```
 
 The scripts in `compare/` need Node, but only for development. Mockingblood itself does not.
+They use ports between 24500 and 24904. Linux gives ports from 32768 up to outgoing connections, so a test server there can find its port taken.
 
 ## 7. Phases
 

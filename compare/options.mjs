@@ -15,7 +15,7 @@ const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'mockingblood-options-'))
 const wait = ms => new Promise(done => setTimeout(done, ms))
 const SEED = '{ "rows": [ { "id": "1", "n": 1 } ] }\n'
 const running = new Set()
-let port = 34850, failed = 0
+let port = 24850, failed = 0
 
 /** Sends a request on a connection of its own, and measures it. */
 function send(server, method, address, { body, headers = {}, host = server.host } = {}) {

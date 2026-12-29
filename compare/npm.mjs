@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-const tgz = path.resolve(process.argv[2]), port = 34890, windows = process.platform === 'win32'
+const tgz = path.resolve(process.argv[2]), port = 24890, windows = process.platform === 'win32'
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'mockingblood-npm-'))
 const wait = ms => new Promise(done => setTimeout(done, ms))
 let failed = 0
